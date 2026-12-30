@@ -3130,7 +3130,6 @@
         }
 
         function tileById(id) { return tiles.find((t) => t.id === id); }
-        function buttonById(id) { return tileEls.find((b) => b.dataset.tile === id); }
 
         function updateUI() {
           slotEls.forEach((s, i) => {
@@ -3433,7 +3432,10 @@
             indices.forEach((idx) => pressOn(stateArr, idx));
             if (stateArr.some((b) => !b)) return stateArr;
           }
-          return Array(16).fill(true).map((_, i) => i !== 0 && i !== 5 && i !== 10);
+          // Guaranteed-solvable fallback: scramble an all-lit board with three presses.
+          const fallback = Array(16).fill(true);
+          [0, 4, 10].forEach((idx) => pressOn(fallback, idx));
+          return fallback;
         }
 
         const wrap = el('div', { class: 'p7' });
@@ -3589,10 +3591,12 @@
           const starBtn = boxes[starBox];
           starBtn.classList.add('peek');
           p8Status.textContent = 'Watch the star…';
+          api.setStatus('Watch the star — remember its box.', 'neutral');
           ok = await sleeper.sleep(850);
           if (!ok || !alive) return;
           starBtn.classList.remove('peek');
           p8Status.textContent = 'Keep your eyes on the boxes…';
+          api.setStatus('Keep your eyes on the star’s box.', 'neutral');
           ok = await sleeper.sleep(330);
           if (!ok || !alive) return;
 
@@ -3755,7 +3759,6 @@
         let selected = 2;
         let locked = false;
         let alive = true;
-        let solved = false;
         const timers = new Set();
         function later(fn, ms) {
           const id = setTimeout(() => { timers.delete(id); if (alive) fn(); }, ms);
@@ -3823,13 +3826,7 @@
         const trackEls = Array.from(svg.querySelectorAll('.ring-track'));
         const groupEls = Array.from(svg.querySelectorAll('.ring-group'));
 
-        function render(animateRings = true) {
-          groupEls.forEach((g, i) => {
-            if (!animateRings) g.style.transition = 'none';
-            g.style.transform = `rotate(${pos[i] * 36}deg)`;
-            g.classList.toggle('is-aligned', pos[i] === 0);
-            if (!animateRings) { void g.getBoundingClientRect(); g.style.transition = ''; }
-          });
+        function renderSelection() {
           trackEls.forEach((t, i) => t.classList.toggle('is-selected', i === selected));
           pills.forEach((p, i) => {
             p.classList.toggle('is-selected', i === selected);
@@ -3837,11 +3834,23 @@
           });
         }
 
+        function render(animateRings = true) {
+          groupEls.forEach((g, i) => {
+            if (!animateRings) g.style.transition = 'none';
+            g.style.transform = `rotate(${pos[i] * 36}deg)`;
+            g.classList.toggle('is-aligned', pos[i] === 0);
+            if (!animateRings) { void g.getBoundingClientRect(); g.style.transition = ''; }
+          });
+          renderSelection();
+        }
+
         function selectRing(id) {
           if (locked || !api.isActive()) return;
           selected = id;
           Sound.tap();
-          render(false);
+          // Only update selection styling; do not touch ring transforms, so an
+          // in-progress rotation animation is never cut short.
+          renderSelection();
         }
 
         function turn(delta) {
@@ -3854,7 +3863,6 @@
           render(true);
           if (pos.every((p) => p === 0)) {
             locked = true;
-            solved = true;
             svg.classList.add('solved');
             turnLeft.disabled = true;
             turnRight.disabled = true;
