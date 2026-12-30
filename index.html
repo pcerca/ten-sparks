@@ -1,0 +1,4304 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#050a1c">
+<title>Ten Sparks — A New Year Mystery</title>
+<style>
+  :root {
+    --ink: #0c1a3a;
+    --ink-soft: #5b492c;
+    --navy: #07102a;
+    --panel: #0d1c42;
+    --gold: #d7a64c;
+    --gold-light: #ffe4a3;
+    --gold-bright: #f6d78a;
+    --gold-deep: #9a6a22;
+    --cream: #fff7e6;
+    --muted: #c4d0ea;
+    --accent: #f6d78a;
+    --bad: #ffb3bf;
+    --good: #ffe4a3;
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { min-height: 100%; }
+  html { background: #040818; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+    color: var(--cream);
+    background: #040818;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button {
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: default;
+  }
+
+  button:focus-visible,
+  [tabindex="-1"]:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .serif {
+    font-family: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+  }
+
+  /* ============================================================
+     Background
+     ============================================================ */
+  .bg {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    background:
+      radial-gradient(60% 55% at 18% 12%, rgba(67, 93, 210, .34), transparent 65%),
+      radial-gradient(50% 50% at 84% 86%, rgba(206, 71, 132, .24), transparent 65%),
+      radial-gradient(45% 40% at 72% 18%, rgba(246, 190, 86, .12), transparent 70%),
+      linear-gradient(155deg, #040818 0%, #0a1433 52%, #060b1f 100%);
+  }
+
+  .bg::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at center, transparent 40%, rgba(1, 4, 14, .66) 100%);
+    pointer-events: none;
+  }
+
+  .star {
+    position: absolute;
+    border-radius: 50%;
+    background: #fff;
+    opacity: .7;
+    animation: twinkle var(--dur, 3s) ease-in-out infinite alternate;
+    animation-delay: var(--delay, 0s);
+    box-shadow: 0 0 6px rgba(255, 255, 255, .65);
+  }
+
+  .firework {
+    position: absolute;
+    width: 0;
+    height: 0;
+    opacity: .62;
+    pointer-events: none;
+  }
+
+  .ray {
+    position: absolute;
+    left: -1px;
+    top: 0;
+    width: 2px;
+    height: var(--len, 72px);
+    border-radius: 99px;
+    background: linear-gradient(to bottom, var(--c, #ffe4a3), transparent 92%);
+    transform-origin: 50% 0;
+    transform: rotate(var(--a, 0deg)) translateY(16px);
+    filter: drop-shadow(0 0 5px var(--c, #ffe4a3));
+    animation: rayPulse var(--dur, 3.4s) ease-in-out infinite alternate;
+    animation-delay: var(--delay, 0s);
+  }
+
+  .fw-core {
+    position: absolute;
+    left: -8px;
+    top: -8px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: radial-gradient(circle, #fff 0%, var(--c, #ffe4a3) 35%, transparent 72%);
+  }
+
+  @keyframes twinkle {
+    from { opacity: .18; transform: scale(.8); }
+    to   { opacity: .95; transform: scale(1.15); }
+  }
+
+  @keyframes rayPulse {
+    from { opacity: .22; transform: rotate(var(--a)) translateY(10px) scaleY(.82); }
+    to   { opacity: .9; transform: rotate(var(--a)) translateY(18px) scaleY(1.06); }
+  }
+
+  /* ============================================================
+     App / HUD
+     ============================================================ */
+  .app {
+    position: relative;
+    min-height: 100vh;
+    isolation: isolate;
+  }
+
+  .hud {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 13px clamp(12px, 3vw, 28px);
+    pointer-events: none;
+  }
+
+  .hud > * { pointer-events: auto; }
+
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .22em;
+    text-transform: uppercase;
+    color: var(--gold-bright);
+    white-space: nowrap;
+    text-shadow: 0 1px 10px rgba(0, 0, 0, .6);
+  }
+
+  .brand .brand-long { display: inline; }
+  .brand .brand-short { display: none; }
+
+  .progress {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 7px 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(246, 215, 138, .22);
+    background: rgba(4, 10, 28, .58);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+
+  .pstar {
+    display: inline-block;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 15px;
+    line-height: 1;
+    color: rgba(255, 255, 255, .18);
+    transition: color .3s ease, text-shadow .3s ease, transform .3s ease;
+    user-select: none;
+  }
+
+  .pstar.lit {
+    color: var(--c, var(--gold-bright));
+    text-shadow: 0 0 10px var(--c, var(--gold-bright));
+  }
+
+  .pstar.pop {
+    animation: starPop .55s cubic-bezier(.2, .9, .25, 1.35);
+  }
+
+  .pstar.gather {
+    animation: starGather .65s ease forwards;
+  }
+
+  @keyframes starPop {
+    0% { transform: scale(.4) rotate(-25deg); }
+    55% { transform: scale(1.65) rotate(10deg); }
+    100% { transform: scale(1) rotate(0); }
+  }
+
+  @keyframes starGather {
+    0% { opacity: 1; transform: scale(1); }
+    100% { opacity: 0; transform: scale(.2); }
+  }
+
+  .sound-btn {
+    width: 38px;
+    height: 38px;
+    flex: 0 0 38px;
+    display: inline-grid;
+    place-items: center;
+    border-radius: 50%;
+    border: 1px solid rgba(246, 215, 138, .42);
+    background: rgba(4, 10, 28, .6);
+    color: var(--gold-bright);
+    font-size: 19px;
+    line-height: 1;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    transition: background .18s ease, transform .18s ease;
+  }
+
+  .sound-btn:hover { background: rgba(246, 215, 138, .14); transform: translateY(-1px); }
+  .sound-btn.muted { color: rgba(255, 255, 255, .42); }
+  .sound-btn.muted .sound-ico { position: relative; opacity: .7; }
+  .sound-btn.muted .sound-ico::after {
+    content: "";
+    position: absolute;
+    left: -3px;
+    top: 50%;
+    width: 24px;
+    height: 2px;
+    background: #ffb3bf;
+    transform: rotate(-42deg);
+    border-radius: 2px;
+  }
+
+  /* ============================================================
+     Stage / Cards / Buttons
+     ============================================================ */
+  .stage {
+    position: relative;
+    z-index: 10;
+    min-height: 100vh;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    place-items: center;
+    padding: 64px 16px 22px;
+  }
+
+  .card {
+    position: relative;
+    width: min(640px, 100%);
+    max-width: 100%;
+    min-width: 0;
+    padding: clamp(20px, 3.6vw, 34px);
+    border-radius: 34px;
+    border: 1px solid #e7ca90;
+    background:
+      radial-gradient(120% 80% at 50% -10%, rgba(255, 255, 255, .95), transparent 55%),
+      linear-gradient(155deg, #fffaf0 0%, #f8eedc 56%, #f0dfc0 100%);
+    color: var(--ink);
+    box-shadow:
+      0 34px 90px rgba(0, 0, 0, .58),
+      0 10px 26px rgba(0, 0, 0, .35),
+      inset 0 1px 0 rgba(255, 255, 255, .9);
+    overflow: hidden;
+    isolation: isolate;
+    transform-origin: 50% 46%;
+  }
+
+  .card::before {
+    content: "";
+    position: absolute;
+    inset: 12px;
+    border: 1px solid rgba(184, 137, 58, .3);
+    border-radius: 24px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .card > * { position: relative; z-index: 1; }
+
+  .eyebrow {
+    margin: 0;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .24em;
+    text-transform: uppercase;
+    color: #9b6f2d;
+  }
+
+  .btn {
+    appearance: none;
+    border: 0;
+    border-radius: 999px;
+    padding: 12px 22px;
+    font-weight: 800;
+    font-size: 12.5px;
+    line-height: 1;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    transition: transform .16s ease, box-shadow .16s ease, background .16s ease, opacity .16s ease;
+    white-space: nowrap;
+  }
+
+  .btn:hover:not(:disabled) { transform: translateY(-1px); }
+  .btn:active:not(:disabled) { transform: translateY(0) scale(.985); }
+  .btn:disabled { opacity: .45; }
+
+  .btn.gold {
+    color: #261704;
+    background: linear-gradient(135deg, #fbe6ad 0%, #e8bd68 48%, #d3a044 100%);
+    box-shadow:
+      0 9px 22px rgba(176, 124, 40, .32),
+      inset 0 1px 0 rgba(255, 255, 255, .7),
+      inset 0 -1px 0 rgba(120, 80, 20, .22);
+  }
+
+  .btn.gold:hover:not(:disabled) {
+    box-shadow:
+      0 12px 26px rgba(176, 124, 40, .42),
+      inset 0 1px 0 rgba(255, 255, 255, .75);
+  }
+
+  .btn.ghost {
+    color: #6d5124;
+    background: rgba(255, 255, 255, .28);
+    border: 1px solid rgba(154, 111, 44, .42);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6);
+  }
+
+  .btn.tiny {
+    padding: 9px 14px;
+    font-size: 10.5px;
+    letter-spacing: .09em;
+  }
+
+  .btn.gold.tiny { color: #261704; }
+
+  /* White-on-navy ghost for dark puzzle panels */
+  .puzzle-panel .btn.ghost {
+    color: var(--gold-bright);
+    background: rgba(255, 255, 255, .05);
+    border-color: rgba(246, 215, 138, .35);
+    box-shadow: none;
+  }
+
+  .puzzle-panel .btn.ghost:hover:not(:disabled) {
+    background: rgba(246, 215, 138, .12);
+  }
+
+  /* ============================================================
+     Intro card
+     ============================================================ */
+  .intro-card {
+    width: min(600px, 100%);
+    padding: clamp(28px, 5vw, 48px);
+    text-align: center;
+  }
+
+  .intro-card .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .intro-title {
+    margin: 10px 0 4px;
+    font-family: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+    font-weight: 600;
+    font-size: clamp(48px, 9vw, 72px);
+    line-height: 1;
+    letter-spacing: -.03em;
+    color: #0b1938;
+  }
+
+  .intro-title em {
+    font-style: italic;
+    color: #13234a;
+  }
+
+  .intro-sub {
+    margin: 10px 0 clamp(20px, 4vw, 28px);
+    font-family: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+    font-style: italic;
+    font-size: clamp(16px, 2.8vw, 19px);
+    color: #78603c;
+  }
+
+  .scratch-panel {
+    position: relative;
+    width: 100%;
+    border-radius: 25px;
+    overflow: hidden;
+    isolation: isolate;
+    background:
+      radial-gradient(80% 70% at 50% 10%, #223b76 0%, #0d1c42 48%, #07102a 100%);
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 220, 150, .62),
+      inset 0 0 46px rgba(0, 0, 0, .55),
+      0 14px 28px rgba(9, 16, 42, .24);
+  }
+
+  .intro-scratch {
+    aspect-ratio: 1.7 / 1;
+    margin-bottom: 22px;
+  }
+
+  .scratch-panel::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background:
+      radial-gradient(circle at 12% 18%, rgba(255, 255, 255, .75) 0 1px, transparent 2px),
+      radial-gradient(circle at 84% 22%, rgba(255, 255, 255, .65) 0 1px, transparent 2px),
+      radial-gradient(circle at 22% 78%, rgba(255, 228, 163, .7) 0 1.5px, transparent 2.5px),
+      radial-gradient(circle at 78% 84%, rgba(255, 255, 255, .55) 0 1px, transparent 2px),
+      radial-gradient(circle at 92% 62%, rgba(255, 228, 163, .65) 0 1.2px, transparent 2.4px),
+      radial-gradient(circle at 6% 54%, rgba(255, 255, 255, .45) 0 1px, transparent 2px),
+      radial-gradient(circle at 50% 6%, rgba(255, 228, 163, .6) 0 1.2px, transparent 2.6px);
+    opacity: .9;
+  }
+
+  .scratch-hidden {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 8%;
+    text-align: center;
+    color: #fff7e6;
+  }
+
+  .scratch-hidden .big-star {
+    font-family: Georgia, serif;
+    font-size: clamp(34px, 7vw, 48px);
+    line-height: 1;
+    color: var(--gold-bright);
+    text-shadow: 0 0 24px rgba(246, 215, 138, .65);
+  }
+
+  .scratch-hidden .hidden-kicker {
+    margin: 0;
+    font-family: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+    font-style: italic;
+    font-size: clamp(19px, 3.4vw, 25px);
+    color: #ffe4a3;
+  }
+
+  .scratch-hidden .hidden-sub {
+    margin: 0;
+    max-width: 34ch;
+    font-size: clamp(11px, 2vw, 13px);
+    line-height: 1.5;
+    letter-spacing: .02em;
+    color: #cbd7f3;
+  }
+
+  .scratch-panel canvas {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+    cursor: crosshair;
+    touch-action: none;
+    transition: opacity .5s ease, filter .5s ease;
+  }
+
+  .scratch-panel canvas.is-revealed {
+    opacity: 0;
+    filter: blur(8px);
+    pointer-events: none;
+  }
+
+  .scratch-pill {
+    position: absolute;
+    left: 50%;
+    bottom: 14px;
+    z-index: 4;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    border: 1px solid rgba(246, 215, 138, .5);
+    background: rgba(4, 11, 30, .68);
+    color: #ffe7b0;
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: .17em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    pointer-events: none;
+    backdrop-filter: blur(7px);
+    -webkit-backdrop-filter: blur(7px);
+    transform: translateX(-50%);
+    transition: opacity .3s ease, transform .3s ease;
+  }
+
+  .scratch-panel.hide-pill .scratch-pill {
+    opacity: 0;
+    transform: translate(-50%, 6px);
+  }
+
+  .intro-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .intro-actions .btn.gold {
+    padding: 14px 28px;
+    font-size: 13px;
+  }
+
+  .intro-foot {
+    margin: 16px 0 0;
+    font-family: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+    font-style: italic;
+    font-size: 14px;
+    color: #9b7b49;
+  }
+
+  /* ============================================================
+     Puzzle card shell
+     ============================================================ */
+  .puzzle-card {
+    --accent: #f6d78a;
+  }
+
+  .puzzle-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+  }
+
+  .puzzle-icon {
+    flex: 0 0 52px;
+    width: 52px;
+    height: 52px;
+    display: grid;
+    place-items: center;
+    border-radius: 17px;
+    color: var(--accent);
+    background: #0c1a3a;
+    box-shadow: inset 0 0 0 1px rgba(246, 215, 138, .28), 0 8px 16px rgba(9, 16, 42, .2);
+  }
+
+  .puzzle-icon svg {
+    width: 28px;
+    height: 28px;
+    display: block;
+  }
+
+  .puzzle-heading { min-width: 0; }
+
+  .puzzle-heading .eyebrow {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 10px;
+  }
+
+  .diff {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    font-size: 9px;
+    letter-spacing: .08em;
+    color: #b58a45;
+  }
+
+  .puzzle-title {
+    margin: 5px 0 3px;
+    font-family: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+    font-weight: 600;
+    font-size: clamp(30px, 5.6vw, 42px);
+    line-height: 1.02;
+    letter-spacing: -.02em;
+    color: #0b1938;
+  }
+
+  .puzzle-title:focus { outline: none; }
+
+  .instruction {
+    margin: 0;
+    font-size: clamp(13px, 2.2vw, 14.5px);
+    line-height: 1.42;
+    color: #665233;
+    max-width: 52ch;
+  }
+
+  .puzzle-panel {
+    margin-top: 14px;
+    padding: clamp(14px, 2.5vw, 20px);
+    border-radius: 24px;
+    background:
+      radial-gradient(85% 75% at 50% 0%, #213a73 0%, #0d1c42 46%, #07102a 100%);
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 220, 150, .5),
+      inset 0 0 46px rgba(0, 0, 0, .5),
+      0 12px 24px rgba(9, 16, 42, .2);
+    color: var(--cream);
+  }
+
+  .puzzle-body {
+    position: relative;
+    z-index: 1;
+  }
+
+  .status {
+    min-height: 18px;
+    margin: 10px 0 0;
+    text-align: center;
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: #b9c6e4;
+    transition: color .2s ease;
+  }
+
+  .status[data-tone="bad"] { color: var(--bad); }
+  .status[data-tone="good"] { color: var(--good); }
+
+  .helper {
+    margin: 4px 0 0;
+    text-align: center;
+    font-size: 11px;
+    line-height: 1.4;
+    color: rgba(255, 255, 255, .44);
+  }
+
+  .card-foot {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 12px;
+    flex-wrap: wrap;
+  }
+
+  .foot-spacer { flex: 1; }
+
+  .hint-btn span { opacity: .8; margin-left: 2px; }
+
+  .skip-btn {
+    color: #ffe7b0;
+    background: rgba(12, 26, 58, .88);
+    border: 1px solid rgba(246, 215, 138, .5);
+    padding: 9px 14px;
+    font-size: 10.5px;
+    letter-spacing: .09em;
+  }
+
+  .skip-btn:hover { background: #13234a; }
+
+  .card-foot .btn:focus-visible { outline-color: #0c1a3a; }
+
+  /* ============================================================
+     Hint toast
+     ============================================================ */
+  .hint-toast {
+    position: fixed;
+    left: 50%;
+    bottom: 20px;
+    z-index: 60;
+    width: min(560px, calc(100vw - 28px));
+    padding: 14px 16px 15px;
+    border-radius: 18px;
+    border: 1px solid rgba(246, 215, 138, .55);
+    background: rgba(8, 18, 44, .96);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .08);
+    color: var(--cream);
+    transform: translateX(-50%);
+    animation: toastIn .28s cubic-bezier(.2, .9, .25, 1.1);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+
+  @keyframes toastIn {
+    from { opacity: 0; transform: translate(-50%, 14px); }
+    to { opacity: 1; transform: translate(-50%, 0); }
+  }
+
+  .toast-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 5px;
+  }
+
+  #hintKicker {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .22em;
+    text-transform: uppercase;
+    color: var(--gold-bright);
+  }
+
+  .toast-close {
+    width: 28px;
+    height: 28px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    border: 1px solid rgba(246, 215, 138, .3);
+    background: transparent;
+    color: var(--gold-bright);
+    font-size: 17px;
+    line-height: 1;
+  }
+
+  .toast-close:hover { background: rgba(246, 215, 138, .12); }
+
+  .hint-toast p {
+    margin: 0;
+    padding-right: 4px;
+    font-size: 14px;
+    line-height: 1.5;
+    color: #e8eefc;
+  }
+
+  /* ============================================================
+     FX layer
+     ============================================================ */
+  .fx-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .spark-fly {
+    position: fixed;
+    z-index: 31;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 28px;
+    line-height: 1;
+    text-shadow: 0 0 12px currentColor, 0 0 26px currentColor;
+    pointer-events: none;
+    will-change: transform, opacity;
+  }
+
+  .fx-scene {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+  }
+
+  .fx-flash {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: min(74vmin, 620px);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: radial-gradient(circle, #fff 0%, var(--fx-accent, #f6d78a) 24%, transparent 66%);
+    opacity: 0;
+    will-change: transform, opacity;
+  }
+
+  .fx-ring {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: min(62vmin, 520px);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    border: 2px solid var(--fx-accent, #f6d78a);
+    box-shadow: 0 0 26px var(--fx-accent, #f6d78a), inset 0 0 26px var(--fx-accent, #f6d78a);
+    opacity: 0;
+    will-change: transform, opacity;
+  }
+
+  .fx-ring.r2 {
+    width: min(46vmin, 380px);
+    border-style: dashed;
+  }
+
+  .fx-streak {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 2px;
+    height: var(--len, 90px);
+    border-radius: 99px;
+    background: linear-gradient(to bottom, var(--fx-accent, #f6d78a), transparent);
+    opacity: 0;
+    will-change: transform, opacity;
+  }
+
+  .fx-label {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 18px;
+    border-radius: 999px;
+    border: 1px solid rgba(246, 215, 138, .45);
+    background: rgba(4, 10, 28, .74);
+    color: #fff4dc;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: .22em;
+    white-space: nowrap;
+    text-transform: uppercase;
+    box-shadow: 0 0 30px rgba(246, 215, 138, .28);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    opacity: 0;
+    will-change: transform, opacity;
+  }
+
+  .fx-label-star { color: var(--fx-accent, #f6d78a); font-family: Georgia, serif; font-size: 15px; line-height: 1; }
+
+  .confetti-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 35;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .confetti-piece {
+    position: absolute;
+    top: -20px;
+    display: block;
+    border-radius: 2px;
+    will-change: transform, opacity;
+  }
+
+  /* ============================================================
+     Finale
+     ============================================================ */
+  .finale {
+    width: min(720px, 100%);
+    max-width: 100%;
+    min-width: 0;
+    text-align: center;
+    color: var(--cream);
+    padding: 8px 16px 12px;
+    transform-origin: 50% 46%;
+  }
+
+  .finale-orbits {
+    width: min(430px, 86%);
+    margin: 0 auto 4px;
+  }
+
+  .finale-orbits svg { display: block; width: 100%; height: auto; overflow: visible; }
+
+  .orbit-ring { fill: none; stroke: rgba(246, 215, 138, .22); stroke-width: 1.2; stroke-dasharray: 2 8; stroke-linecap: round; }
+
+  .orbit-spin { transform-origin: 200px 110px; transform-box: view-box; animation: orbitSpin 26s linear infinite; }
+
+  @keyframes orbitSpin { to { transform: rotate(360deg); } }
+
+  .orbit-star { filter: drop-shadow(0 0 5px currentColor); }
+
+  .finale .eyebrow {
+    color: var(--gold-bright);
+    margin-top: 2px;
+  }
+
+  .finale-title {
+    margin: 10px 0 10px;
+    font-family: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+    font-weight: 600;
+    font-size: clamp(46px, 9vw, 77px);
+    line-height: .98;
+    letter-spacing: -.035em;
+    color: #ffe4a3;
+    text-shadow: 0 3px 34px rgba(246, 215, 138, .35), 0 14px 44px rgba(0, 0, 0, .55);
+    text-wrap: balance;
+  }
+
+  .finale-title:focus { outline: none; }
+
+  .finale-body {
+    max-width: 38ch;
+    margin: 0 auto;
+    font-size: clamp(15px, 2.4vw, 18px);
+    line-height: 1.55;
+    color: #e8eefc;
+    text-wrap: balance;
+  }
+
+  .finale-from {
+    margin: 14px 0 0;
+    font-family: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+    font-style: italic;
+    font-size: clamp(17px, 2.8vw, 21px);
+    color: var(--gold-bright);
+  }
+
+  .finale-replay {
+    margin-top: 26px;
+    padding: 14px 28px;
+    font-size: 12.5px;
+  }
+
+  .finale-foot {
+    margin: 18px 0 0;
+    font-family: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+    font-style: italic;
+    font-size: 13px;
+    color: rgba(255, 244, 220, .56);
+  }
+
+  /* ============================================================
+     Shared keypad
+     ============================================================ */
+  .keypad-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 9px;
+    margin-top: 2px;
+  }
+
+  .code-display {
+    display: flex;
+    justify-content: center;
+    gap: clamp(6px, 1.8vw, 9px);
+  }
+
+  .code-slot {
+    width: clamp(42px, 11vw, 50px);
+    height: clamp(44px, 11.5vw, 52px);
+    display: grid;
+    place-items: center;
+    border-radius: 13px;
+    border: 1px solid rgba(246, 215, 138, .45);
+    background: rgba(5, 12, 32, .76);
+    box-shadow: inset 0 2px 8px rgba(0, 0, 0, .4), 0 1px 0 rgba(255, 255, 255, .06);
+    color: var(--gold-bright);
+    font-family: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+    font-size: clamp(24px, 6.2vw, 30px);
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .keypad {
+    display: grid;
+    grid-template-columns: repeat(3, clamp(46px, 12.5vw, 56px));
+    gap: clamp(6px, 1.5vw, 8px);
+    justify-content: center;
+  }
+
+  .key {
+    height: clamp(38px, 10vw, 45px);
+    display: grid;
+    place-items: center;
+    border-radius: 13px;
+    border: 1px solid rgba(246, 215, 138, .24);
+    background: rgba(255, 255, 255, .055);
+    color: #fff4dc;
+    font-size: clamp(16px, 4.2vw, 19px);
+    font-weight: 700;
+    line-height: 1;
+    transition: background .15s ease, transform .12s ease, border-color .15s ease, opacity .15s ease;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .key:hover:not(:disabled) { background: rgba(246, 215, 138, .13); border-color: rgba(246, 215, 138, .55); }
+  .key:active:not(:disabled) { transform: scale(.95); }
+  .key:disabled { opacity: .35; }
+  .key.ghost-key { color: var(--gold-bright); font-size: 18px; }
+  .key.submit-key {
+    color: #261704;
+    background: linear-gradient(135deg, #fbe6ad 0%, #e8bd68 48%, #d3a044 100%);
+    border-color: transparent;
+    box-shadow: 0 6px 14px rgba(0, 0, 0, .28), inset 0 1px 0 rgba(255, 255, 255, .65);
+    font-size: 18px;
+  }
+  .key.submit-key:hover:not(:disabled) { background: linear-gradient(135deg, #fff0c2 0%, #efc879 48%, #dca94d 100%); }
+
+  .code-display.shake,
+  .letter-slots.shake { animation: shake .36s ease; }
+
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-7px); }
+    40% { transform: translateX(6px); }
+    60% { transform: translateX(-4px); }
+    80% { transform: translateX(3px); }
+  }
+
+  /* ============================================================
+     P1 — First Light
+     ============================================================ */
+  .p1 { display: flex; flex-direction: column; gap: 10px; }
+
+  .p1-scratch .scratch-pill {
+    bottom: 7px;
+    padding: 5px 11px;
+    font-size: 9px;
+    letter-spacing: .14em;
+  }
+
+  .p1-scratch {
+    position: relative;
+    height: 112px;
+    border-radius: 20px;
+    overflow: hidden;
+    isolation: isolate;
+    background:
+      radial-gradient(80% 80% at 50% 20%, #223b76 0%, #0d1c42 52%, #07102a 100%);
+    box-shadow: inset 0 0 0 1px rgba(255, 220, 150, .5), inset 0 0 30px rgba(0, 0, 0, .45);
+  }
+
+  .p1-digits {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(14px, 5vw, 28px);
+    color: var(--gold-bright);
+    font-family: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+    font-size: clamp(46px, 12vw, 60px);
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: .04em;
+    text-shadow: 0 0 24px rgba(246, 215, 138, .65);
+  }
+
+  .p1-scratch.is-revealed .p1-digits span {
+    animation: digitPop .6s cubic-bezier(.2, .9, .25, 1.25) both;
+  }
+
+  .p1-scratch.is-revealed .p1-digits span:nth-child(2) { animation-delay: .08s; }
+  .p1-scratch.is-revealed .p1-digits span:nth-child(3) { animation-delay: .16s; }
+
+  @keyframes digitPop {
+    0% { transform: scale(.7); opacity: .4; }
+    60% { transform: scale(1.12); opacity: 1; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  .p1-reveal-row {
+    display: flex;
+    justify-content: center;
+    margin-top: 2px;
+  }
+
+  /* ============================================================
+     P2 — Odd Ember
+     ============================================================ */
+  .p2 { display: flex; flex-direction: column; gap: 10px; }
+
+  .p2-round {
+    text-align: center;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .2em;
+    text-transform: uppercase;
+    color: var(--gold-bright);
+  }
+
+  .p2-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(7px, 2vw, 11px);
+    width: min(330px, 100%);
+    margin: 0 auto;
+  }
+
+  .ornament-tile {
+    aspect-ratio: 1;
+    display: grid;
+    place-items: center;
+    padding: 6px;
+    border-radius: 18px;
+    border: 1px solid rgba(255, 255, 255, .12);
+    background: rgba(255, 255, 255, .035);
+    transition: border-color .16s ease, background .16s ease, transform .16s ease;
+  }
+
+  .ornament-tile:hover:not(:disabled) {
+    border-color: rgba(255, 179, 193, .7);
+    background: rgba(255, 143, 158, .1);
+    transform: translateY(-1px);
+  }
+
+  .ornament-tile svg { width: 100%; height: 100%; max-width: 86px; display: block; }
+  .ornament-tile.correct { border-color: var(--gold-bright); background: rgba(246, 215, 138, .14); box-shadow: 0 0 24px rgba(246, 215, 138, .25); }
+  .ornament-tile.shake { animation: shake .36s ease; }
+
+  /* ============================================================
+     P3 — Memory Lights
+     ============================================================ */
+  .p3 { display: flex; flex-direction: column; gap: 14px; }
+
+  .p3-top, .p7-top, .p8-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .round-label {
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: .2em;
+    text-transform: uppercase;
+    color: var(--gold-bright);
+  }
+
+  .p3-bulbs {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: clamp(8px, 2.4vw, 14px);
+    padding: 8px 0 2px;
+  }
+
+  .mem-bulb {
+    --bulb: #f6d78a;
+    width: clamp(48px, 12vw, 62px);
+    height: clamp(48px, 12vw, 62px);
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, .16);
+    background: rgba(255, 255, 255, .04);
+    color: var(--bulb);
+    transition: background .14s ease, border-color .14s ease, box-shadow .14s ease, transform .14s ease, opacity .14s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .mem-bulb svg { width: 46%; height: 46%; display: block; opacity: .78; transition: opacity .14s ease; }
+  .mem-bulb:hover:not(:disabled) { border-color: var(--bulb); }
+  .mem-bulb.is-flashing {
+    background: var(--bulb);
+    border-color: #fff7e6;
+    color: #07102a;
+    box-shadow: 0 0 22px var(--bulb), 0 0 52px var(--bulb);
+    transform: scale(1.06);
+  }
+  .mem-bulb.is-flashing svg { opacity: 1; }
+  .mem-bulb.shake { animation: shake .36s ease; }
+  .p3 .status { margin-top: 2px; }
+
+  /* ============================================================
+     P4 — Unscramble
+     ============================================================ */
+  .p4 { display: flex; flex-direction: column; align-items: center; gap: 13px; }
+
+  .p4-top {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .p4-clue {
+    margin: 0;
+    max-width: 40ch;
+    text-align: center;
+    font-family: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+    font-style: italic;
+    font-size: clamp(16px, 3vw, 19px);
+    line-height: 1.45;
+    color: #f4ebd8;
+  }
+
+  .letter-slots {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+
+  .letter-slot {
+    width: clamp(24px, 5.4vw, 34px);
+    height: clamp(36px, 7.6vw, 44px);
+    display: grid;
+    place-items: center;
+    border-bottom: 2px solid rgba(246, 215, 138, .52);
+    border-radius: 7px 7px 3px 3px;
+    background: rgba(5, 12, 32, .36);
+    color: var(--gold-bright);
+    font-family: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+    font-size: clamp(19px, 4.8vw, 25px);
+    font-weight: 700;
+    line-height: 1;
+    transition: border-color .15s ease, background .15s ease;
+  }
+
+  .letter-slot.filled { border-color: var(--gold-bright); background: rgba(246, 215, 138, .1); }
+
+  .letter-bank {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: clamp(4px, 1.2vw, 9px);
+    max-width: 470px;
+  }
+
+  .letter-tile {
+    width: clamp(30px, 7.7vw, 44px);
+    height: clamp(38px, 8.8vw, 48px);
+    display: grid;
+    place-items: center;
+    border-radius: 12px;
+    border: 1px solid rgba(246, 215, 138, .42);
+    background: linear-gradient(160deg, rgba(255, 255, 255, .12), rgba(255, 255, 255, .035));
+    color: #fff4dc;
+    font-family: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+    font-size: clamp(18px, 4.2vw, 23px);
+    font-weight: 700;
+    line-height: 1;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, .22), inset 0 1px 0 rgba(255, 255, 255, .14);
+    transition: transform .13s ease, opacity .15s ease, border-color .15s ease, background .15s ease;
+  }
+
+  .letter-tile:hover:not(:disabled) { border-color: var(--gold-bright); background: rgba(246, 215, 138, .15); transform: translateY(-2px); }
+  .letter-tile:active:not(:disabled) { transform: translateY(0) scale(.95); }
+  .letter-tile.used { opacity: .18; pointer-events: none; box-shadow: none; }
+
+  .p4-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
+
+  /* ============================================================
+     P5 — Equation Ember
+     ============================================================ */
+  .p5 { display: flex; flex-direction: column; align-items: center; gap: 13px; }
+
+  .equations {
+    width: min(360px, 100%);
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+
+  .eq-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: clamp(4px, 1.3vw, 8px);
+    min-height: 46px;
+    padding: 5px 10px;
+    border-radius: 14px;
+    background: rgba(5, 12, 32, .36);
+    border: 1px solid rgba(255, 255, 255, .07);
+    color: #fff4dc;
+    font-size: clamp(18px, 4.5vw, 23px);
+    font-weight: 700;
+  }
+
+  .eq-row.eq-final {
+    border-color: rgba(246, 215, 138, .5);
+    background: rgba(246, 215, 138, .08);
+    box-shadow: 0 0 24px rgba(246, 215, 138, .08);
+  }
+
+  .eq-sym {
+    width: clamp(27px, 6.5vw, 34px);
+    height: clamp(27px, 6.5vw, 34px);
+    display: inline-grid;
+    place-items: center;
+    color: var(--accent);
+    flex: 0 0 auto;
+  }
+
+  .eq-sym svg { width: 100%; height: 100%; display: block; }
+
+  .eq-op {
+    color: rgba(255, 244, 220, .65);
+    font-weight: 600;
+    font-size: clamp(16px, 4vw, 20px);
+    padding: 0 1px;
+  }
+
+  .eq-num { color: #fff4dc; min-width: 2ch; text-align: center; }
+  .eq-qmark { color: var(--gold-bright); font-family: Georgia, serif; font-size: 1.18em; }
+  .eq-row.shake { animation: shake .36s ease; }
+
+  /* ============================================================
+     P6 — Pattern Portal
+     ============================================================ */
+  .p6 { display: flex; flex-direction: column; align-items: center; gap: 11px; }
+
+  .p6-top { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+
+  .p6-hint { font-size: 11px; color: rgba(255, 244, 220, .54); letter-spacing: .02em; }
+
+  .p6-matrix {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(6px, 1.6vw, 9px);
+    width: min(300px, 100%);
+  }
+
+  .p6-cell {
+    aspect-ratio: 1;
+    display: grid;
+    place-items: center;
+    border-radius: 17px;
+    border: 1px solid rgba(255, 255, 255, .1);
+    background: rgba(5, 12, 32, .38);
+  }
+
+  .p6-cell svg { width: 100%; height: 100%; display: block; padding: 3px; }
+
+  .p6-cell.missing {
+    border-style: dashed;
+    border-color: rgba(132, 197, 255, .65);
+    background: rgba(132, 197, 255, .07);
+    color: var(--gold-bright);
+    font-family: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+    font-size: clamp(28px, 8vw, 38px);
+    font-weight: 700;
+  }
+
+  .p6-choose {
+    margin: 1px 0 0;
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: .19em;
+    text-transform: uppercase;
+    color: rgba(255, 244, 220, .58);
+  }
+
+  .p6-options {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: clamp(7px, 2vw, 11px);
+  }
+
+  .p6-option {
+    width: clamp(62px, 15vw, 78px);
+    aspect-ratio: 1;
+    display: grid;
+    place-items: center;
+    padding: 5px;
+    border-radius: 17px;
+    border: 1px solid rgba(246, 215, 138, .3);
+    background: rgba(255, 255, 255, .04);
+    transition: border-color .15s ease, background .15s ease, transform .15s ease;
+  }
+
+  .p6-option svg { width: 100%; height: 100%; display: block; }
+  .p6-option:hover:not(:disabled) { border-color: rgba(132, 197, 255, .85); background: rgba(132, 197, 255, .1); transform: translateY(-1px); }
+  .p6-option.correct { border-color: var(--gold-bright); background: rgba(246, 215, 138, .14); box-shadow: 0 0 22px rgba(246, 215, 138, .22); }
+  .p6-option.shake { animation: shake .36s ease; }
+
+  /* ============================================================
+     P7 — Lights Out
+     ============================================================ */
+  .p7 { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+
+  .p7-top { width: 100%; }
+
+  .moves-label { font-size: 11px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: rgba(255, 244, 220, .58); }
+
+  .p7-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: clamp(7px, 1.8vw, 10px);
+    width: min(296px, 100%);
+  }
+
+  .bulb-cell {
+    aspect-ratio: 1;
+    display: grid;
+    place-items: center;
+    border-radius: 17px;
+    border: 1px solid rgba(255, 255, 255, .14);
+    background: rgba(5, 12, 32, .5);
+    transition: background .16s ease, border-color .16s ease, box-shadow .16s ease, transform .12s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .bulb-cell:hover:not(:disabled) { border-color: rgba(139, 227, 176, .65); transform: translateY(-1px); }
+  .bulb-cell:active:not(:disabled) { transform: scale(.95); }
+
+  .bulb-glass {
+    width: 52%;
+    height: 52%;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, .18), rgba(255, 255, 255, .03) 60%);
+    border: 2px solid rgba(255, 255, 255, .22);
+    transition: background .16s ease, border-color .16s ease, box-shadow .16s ease;
+  }
+
+  .bulb-cell[aria-pressed="true"] {
+    border-color: rgba(139, 227, 176, .75);
+    background: rgba(139, 227, 176, .1);
+    box-shadow: 0 0 20px rgba(139, 227, 176, .2), inset 0 0 16px rgba(139, 227, 176, .1);
+  }
+
+  .bulb-cell[aria-pressed="true"] .bulb-glass {
+    background: radial-gradient(circle at 35% 30%, #ffffff, #b7f4d0 38%, #8be3b0 72%);
+    border-color: #e8fff2;
+    box-shadow: 0 0 16px #8be3b0, 0 0 36px rgba(139, 227, 176, .65);
+  }
+
+  .p7.solved .bulb-cell {
+    animation: bulbSweep .7s ease both;
+  }
+
+  @keyframes bulbSweep {
+    0% { box-shadow: 0 0 0 rgba(139, 227, 176, 0); }
+    50% { box-shadow: 0 0 28px rgba(139, 227, 176, .8); }
+    100% { box-shadow: 0 0 20px rgba(139, 227, 176, .2); }
+  }
+
+  /* ============================================================
+     P8 — The Shuffle
+     ============================================================ */
+  .p8 { display: flex; flex-direction: column; gap: 12px; }
+
+  .p8-top .p8-status { font-size: 11.5px; color: rgba(255, 244, 220, .62); font-style: italic; }
+
+  .shuffle-stage {
+    padding: 5px 0 2px;
+  }
+
+  .shuffle-track {
+    --move: 300ms;
+    position: relative;
+    height: clamp(106px, 26vw, 132px);
+    width: 100%;
+    max-width: 470px;
+    margin: 0 auto;
+  }
+
+  .shuffle-track.instant .gift-box { transition: none !important; }
+
+  .gift-box {
+    --slot: 0;
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 25%;
+    height: 100%;
+    padding: 0 clamp(3px, 1vw, 7px);
+    display: grid;
+    place-items: center;
+    border: 0;
+    background: transparent;
+    transform: translateX(calc(var(--slot) * 100%));
+    transition: transform var(--move, 300ms) cubic-bezier(.4, 0, .2, 1), filter .18s ease;
+    z-index: 1;
+    will-change: transform;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .gift-box svg { width: 100%; height: 100%; max-width: 116px; display: block; overflow: visible; }
+  .gift-box.swapping { z-index: 5; }
+  .gift-box:hover:not(:disabled) { filter: brightness(1.12) drop-shadow(0 0 10px rgba(255, 143, 179, .35)); }
+  .gift-box:disabled { cursor: default; }
+  .gift-box.shake { animation: shake .36s ease; }
+
+  .gift-star { opacity: 0; transform: scale(.5); transform-origin: 50px 68px; transition: opacity .2s ease, transform .25s cubic-bezier(.2, .9, .25, 1.3); filter: drop-shadow(0 0 6px rgba(255, 228, 163, .9)); }
+  .gift-lid { transition: transform .25s ease; }
+  .gift-box.peek .gift-star,
+  .gift-box.reveal-star .gift-star { opacity: 1; transform: scale(1); }
+  .gift-box.peek .gift-lid,
+  .gift-box.reveal-star .gift-lid { transform: translateY(-8px) rotate(-4deg); transform-origin: 50px 48px; }
+  .gift-box.peek svg,
+  .gift-box.reveal-star svg { filter: drop-shadow(0 0 10px rgba(246, 215, 138, .55)); }
+
+  /* ============================================================
+     P9 — Cipher Lock
+     ============================================================ */
+  .p9 { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+
+  .clue-list {
+    width: min(390px, 100%);
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .clue-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 32px;
+    padding: 3px 8px;
+    border-radius: 11px;
+    background: rgba(5, 12, 32, .38);
+    border: 1px solid rgba(255, 255, 255, .07);
+  }
+
+  .clue-digits { display: flex; gap: 5px; }
+
+  .clue-digit {
+    width: clamp(26px, 6.2vw, 30px);
+    height: clamp(27px, 6.8vw, 31px);
+    display: grid;
+    place-items: center;
+    border-radius: 8px;
+    border: 1px solid rgba(246, 215, 138, .28);
+    background: rgba(255, 255, 255, .04);
+    color: #fff4dc;
+    font-size: clamp(13.5px, 3.5vw, 15.5px);
+    font-weight: 800;
+    line-height: 1;
+  }
+
+  .clue-pegs { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; justify-content: flex-end; }
+
+  .peg {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 7px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .peg.right { color: #ffe4a3; background: rgba(246, 215, 138, .12); border: 1px solid rgba(246, 215, 138, .28); }
+  .peg.wrong { color: #c6d3ef; background: rgba(255, 255, 255, .055); border: 1px solid rgba(255, 255, 255, .13); }
+  .peg.none { color: #ffb3bf; background: rgba(255, 143, 158, .1); border: 1px solid rgba(255, 143, 158, .27); }
+
+  .peg-mark { font-family: Georgia, "Times New Roman", serif; font-size: 12px; line-height: 1; }
+
+  .cipher-legend {
+    margin: 0;
+    text-align: center;
+    font-size: 10.5px;
+    line-height: 1.45;
+    color: rgba(255, 244, 220, .52);
+  }
+
+  .cipher-legend b { color: #ffe4a3; font-weight: 700; }
+
+  /* ============================================================
+     P10 — Midnight Rings
+     ============================================================ */
+  .p10 { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+
+  .rings-wrap {
+    position: relative;
+    width: min(300px, 78vw);
+    margin-top: -2px;
+  }
+
+  .rings-svg { display: block; width: 100%; height: auto; overflow: visible; }
+
+  .ring-track {
+    fill: none;
+    stroke-width: 42;
+    opacity: .38;
+    transition: opacity .22s ease;
+  }
+
+  .ring-track.middle { stroke-width: 38; }
+  .ring-track.inner { stroke-width: 36; }
+  .ring-track.is-selected { opacity: .95; }
+
+  .ring-group {
+    transform-origin: 0 0;
+    transform-box: view-box;
+    transition: transform .28s cubic-bezier(.2, .8, .2, 1);
+    will-change: transform;
+  }
+
+  .ring-glyph { color: #fff4dc; opacity: .58; transition: opacity .2s ease; }
+  .ring-glyph.target { opacity: 1; filter: drop-shadow(0 0 4px currentColor); }
+  .ring-group.is-aligned .ring-glyph.target { filter: drop-shadow(0 0 7px currentColor) drop-shadow(0 0 14px currentColor); }
+
+  .rings-svg.solved .ring-glyph { opacity: 1; }
+  .rings-svg.solved .ring-track { opacity: 1; }
+
+  .ring-pointer { fill: var(--gold-bright); filter: drop-shadow(0 0 5px rgba(246, 215, 138, .8)); }
+
+  .ring-legend {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: .06em;
+    color: rgba(255, 244, 220, .7);
+  }
+
+  .ring-legend-item { display: inline-flex; align-items: center; gap: 5px; }
+  .ring-legend-item svg { width: 15px; height: 15px; display: block; }
+
+  .ring-controls {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 9px;
+    width: 100%;
+  }
+
+  .ring-select { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; }
+
+  .ring-pill {
+    padding: 8px 13px;
+    border-radius: 999px;
+    border: 1px solid rgba(246, 215, 138, .26);
+    background: rgba(255, 255, 255, .04);
+    color: rgba(255, 244, 220, .7);
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    transition: background .15s ease, color .15s ease, border-color .15s ease, transform .12s ease;
+  }
+
+  .ring-pill:hover { border-color: rgba(246, 215, 138, .6); }
+  .ring-pill.is-selected { color: #261704; background: linear-gradient(135deg, #fbe6ad, #d3a044); border-color: transparent; box-shadow: 0 5px 14px rgba(0, 0, 0, .25); }
+
+  .ring-turn { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
+
+  .ring-turn .btn { padding: 10px 16px; font-size: 10.5px; }
+
+  .p10 .helper { margin-top: -2px; }
+
+  /* ============================================================
+     Responsive
+     ============================================================ */
+  @media (max-width: 480px) {
+    .hud { padding: 10px 10px; gap: 6px; }
+    .brand { font-size: 9.5px; letter-spacing: .15em; padding-left: 4px; }
+    .brand .brand-long { display: none; }
+    .brand .brand-short { display: inline; }
+    .progress { gap: 4px; padding: 6px 9px; }
+    .pstar { font-size: 13px; }
+    .sound-btn { width: 34px; height: 34px; flex-basis: 34px; font-size: 17px; }
+    .stage { padding: 64px 10px 22px; }
+    .card { padding: 20px 18px 22px; border-radius: 28px; }
+    .card::before { inset: 9px; border-radius: 21px; }
+    .puzzle-icon { flex-basis: 44px; width: 44px; height: 44px; border-radius: 14px; }
+    .puzzle-icon svg { width: 24px; height: 24px; }
+    .puzzle-panel { margin-top: 13px; border-radius: 21px; padding: 14px 12px 15px; }
+    .status { margin-top: 10px; font-size: 12px; }
+    .card-foot { margin-top: 12px; }
+    .p4-actions .btn { padding: 10px 13px; }
+  }
+
+  @media (max-width: 360px) {
+    .progress { gap: 3px; padding: 5px 7px; }
+    .pstar { font-size: 12px; }
+    .brand { font-size: 9px; }
+    .puzzle-panel { padding-left: 10px; padding-right: 10px; }
+    .clue-row { padding: 4px 6px; }
+  }
+
+  @media (max-height: 720px) and (min-width: 600px) {
+    .stage { padding-top: 64px; padding-bottom: 20px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: .001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: .001ms !important;
+      scroll-behavior: auto !important;
+    }
+    .star, .ray, .orbit-spin { animation: none !important; }
+  }
+</style>
+</head>
+<body>
+  <div class="app" id="app">
+    <div class="bg" id="bg" aria-hidden="true"></div>
+
+    <header class="hud" id="hud" hidden>
+      <div class="brand" aria-label="Ten Sparks">
+        <span>✦</span>
+        <span class="brand-long">TEN SPARKS</span>
+        <span class="brand-short">10 SPARKS</span>
+      </div>
+      <div class="progress" id="progress" role="progressbar" aria-label="Puzzle progress" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0"></div>
+      <button class="sound-btn" id="soundBtn" type="button" aria-pressed="true" aria-label="Mute sound" title="Mute sound">
+        <span class="sound-ico" aria-hidden="true">♪</span>
+      </button>
+    </header>
+
+    <main class="stage" id="stage"></main>
+
+    <div class="fx-layer" id="fxLayer" aria-hidden="true"></div>
+
+    <div class="hint-toast" id="hintToast" role="status" hidden>
+      <div class="toast-head">
+        <span id="hintKicker">HINT 1 OF 2</span>
+        <button type="button" class="toast-close" id="hintClose" aria-label="Close hint">×</button>
+      </div>
+      <p id="hintText"></p>
+    </div>
+
+    <div class="sr-only" id="liveRegion" aria-live="polite"></div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* ============================================================
+         Config, state, DOM refs
+         ============================================================ */
+      const params = new URLSearchParams(location.search);
+      const TO = (params.get('to') || '').trim().slice(0, 40);
+      const FROM = (params.get('from') || '').trim().slice(0, 40);
+      const MAX_MISSES = 3;
+
+      const stage = document.getElementById('stage');
+      const hud = document.getElementById('hud');
+      const progressEl = document.getElementById('progress');
+      const soundBtn = document.getElementById('soundBtn');
+      const fxLayer = document.getElementById('fxLayer');
+      const hintToast = document.getElementById('hintToast');
+      const hintKicker = document.getElementById('hintKicker');
+      const hintText = document.getElementById('hintText');
+      const hintClose = document.getElementById('hintClose');
+      const liveRegion = document.getElementById('liveRegion');
+      const bg = document.getElementById('bg');
+
+      const state = {
+        stage: 'boot',
+        current: 0,
+        progress: Array(10).fill(false),
+        skipped: Array(10).fill(false),
+        misses: 0,
+        hintsUsed: 0,
+        skipUnlocked: false,
+        transitioning: false,
+        soundOn: true
+      };
+
+      let progressEls = [];
+      let currentPuzzle = null;
+      let introScratch = null;
+      let skipTimer = null;
+      let toastTimer = null;
+
+      /* ============================================================
+         Small helpers
+         ============================================================ */
+      function el(tag, attrs = {}, children = []) {
+        const node = document.createElement(tag);
+        for (const [key, value] of Object.entries(attrs || {})) {
+          if (value === null || value === undefined || value === false) continue;
+          if (key === 'class') node.className = value;
+          else if (key === 'text') node.textContent = value;
+          else if (key === 'html') node.innerHTML = value;
+          else if (key === 'dataset') Object.assign(node.dataset, value);
+          else if (key === 'style' && typeof value === 'object') Object.assign(node.style, value);
+          else if (key.startsWith('on') && typeof value === 'function') node.addEventListener(key.slice(2).toLowerCase(), value);
+          else if (key === 'disabled' || key === 'hidden') node[key] = !!value;
+          else node.setAttribute(key, value);
+        }
+        const list = Array.isArray(children) ? children : [children];
+        for (const child of list) {
+          if (child === null || child === undefined || child === false) continue;
+          node.append(child.nodeType ? child : document.createTextNode(String(child)));
+        }
+        return node;
+      }
+
+      const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+      function mod(n, m) { return ((n % m) + m) % m; }
+      function randInt(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+      function shuffle(array) {
+        const copy = array.slice();
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+      }
+      function prefersReducedMotion() {
+        return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+      }
+      function animate(node, frames, options) {
+        if (!node || typeof node.animate !== 'function') return Promise.resolve();
+        try {
+          const anim = node.animate(frames, options);
+          return anim.finished.catch(() => {});
+        } catch (_) {
+          return Promise.resolve();
+        }
+      }
+      function announce(text) {
+        if (!liveRegion) return;
+        liveRegion.textContent = '';
+        setTimeout(() => { liveRegion.textContent = text; }, 30);
+      }
+      function hideHintToast() {
+        if (!hintToast) return;
+        hintToast.hidden = true;
+        clearTimeout(toastTimer);
+      }
+      function showHintToast(text, number) {
+        hintKicker.textContent = `HINT ${number} OF 2`;
+        hintText.textContent = text;
+        hintToast.hidden = true;
+        void hintToast.offsetWidth;
+        hintToast.hidden = false;
+        clearTimeout(toastTimer);
+      }
+      function closeHintToast() { hideHintToast(); }
+
+      /* ============================================================
+         SVG shapes and icons
+         ============================================================ */
+      const SHAPES = {
+        star4: '<path d="M0 -12 L3.4 -3.4 L12 0 L3.4 3.4 L0 12 L-3.4 3.4 L-12 0 L-3.4 -3.4 Z" fill="currentColor"/>',
+        star5: '<path d="M0 -12 L3 -4 L11.4 -3.7 L4.6 1.4 L7.1 9.8 L0 5.2 L-7.1 9.8 L-4.6 1.4 L-11.4 -3.7 L-3 -4 Z" fill="currentColor"/>',
+        diamond: '<path d="M0 -12 L9 0 L0 12 L-9 0 Z" fill="currentColor"/>',
+        triangleUp: '<path d="M0 -11 L11 9 L-11 9 Z" fill="currentColor"/>',
+        triangleDown: '<path d="M0 11 L11 -9 L-11 -9 Z" fill="currentColor"/>',
+        circle: '<circle r="9" fill="currentColor"/>',
+        square: '<rect x="-9" y="-9" width="18" height="18" rx="2.5" fill="currentColor"/>',
+        hexagon: '<path d="M0 -10 L8.7 -5 L8.7 5 L0 10 L-8.7 5 L-8.7 -5 Z" fill="currentColor"/>',
+        plus: '<path d="M-3.2 -10 H3.2 V-3.2 H10 V3.2 H3.2 V10 H-3.2 V3.2 H-10 V-3.2 H-3.2 Z" fill="currentColor"/>',
+        ring: '<circle r="8" fill="none" stroke="currentColor" stroke-width="3.5"/>',
+        crescent: '<path d="M5 -10 C-6 -10 -10 -4 -10 0 C-10 6 -4 11 5 10 C-1 7 -3 3 -3 0 C-3 -4 -1 -8 5 -10 Z" fill="currentColor"/>'
+      };
+
+      function shapeSvg(name, size = 28) {
+        return `<svg viewBox="-14 -14 28 28" width="${size}" height="${size}" aria-hidden="true">${SHAPES[name] || SHAPES.star4}</svg>`;
+      }
+
+      const ICONS = {
+        spark: '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 L19.2 12.8 L30 16 L19.2 19.2 L16 30 L12.8 19.2 L2 16 L12.8 12.8 Z" fill="currentColor"/></svg>',
+        ornament: '<svg viewBox="0 0 32 32" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="16" cy="16" r="7" fill="currentColor" fill-opacity=".18"/><path d="M16 3v6M16 23v6M3 16h6M23 16h6M7 7l4.2 4.2M20.8 20.8L25 25M25 7l-4.2 4.2M11.2 20.8L7 25"/></g><circle cx="16" cy="16" r="2.2" fill="currentColor"/></svg>',
+        memory: '<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="8" cy="16" r="4" fill="currentColor"/><circle cx="16" cy="16" r="4" fill="currentColor" opacity=".65"/><circle cx="24" cy="16" r="4" fill="currentColor" opacity=".35"/></svg>',
+        letters: '<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3.5" y="7" width="10" height="18" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="18.5" y="7" width="10" height="18" rx="2.5" fill="currentColor" fill-opacity=".18" stroke="currentColor" stroke-width="2"/><path d="M8.5 13v6M8.5 13l2.4 3 2.4-3v6" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+        equation: '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M9 11h14M9 20h14" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M20 5l-6 10M12 21l6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".55"/></svg>',
+        portal: '<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="11" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 3"/><path d="M16 16V7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M13 9l3-4 3 4" fill="currentColor"/><circle cx="16" cy="16" r="2.4" fill="currentColor"/></svg>',
+        lights: '<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="5" width="9" height="9" rx="2.5" fill="currentColor"/><rect x="18" y="5" width="9" height="9" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="5" y="18" width="9" height="9" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="18" y="18" width="9" height="9" rx="2.5" fill="currentColor" opacity=".45"/></svg>',
+        shuffle: '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 10h5c6 0 8 12 14 12h5M4 22h5c2.2 0 3.8-1.6 5.2-3.6M17.8 13.6C19.2 11.6 20.8 10 23 10h5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M25 7l3 3-3 3M25 19l3 3-3 3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+        lock: '<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="7" y="14" width="18" height="13" rx="3.5" fill="currentColor" fill-opacity=".18" stroke="currentColor" stroke-width="2"/><path d="M11 14V10a5 5 0 0 1 10 0v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="16" cy="20" r="2" fill="currentColor"/><path d="M16 21v3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+        rings: '<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12" fill="none" stroke="currentColor" stroke-width="2" opacity=".55"/><circle cx="16" cy="16" r="8" fill="none" stroke="currentColor" stroke-width="2" opacity=".8"/><circle cx="16" cy="16" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="16" cy="16" r="1.4" fill="currentColor"/></svg>',
+        star: '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3 L19.5 12.5 L29 16 L19.5 19.5 L16 29 L12.5 19.5 L3 16 L12.5 12.5 Z" fill="currentColor"/></svg>',
+        glass: '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 5h18c0 8-4 12-8 13v6h5v3H10v-3h5v-6C11 17 7 13 7 5Z" fill="currentColor" fill-opacity=".85"/><path d="M10 8h12" stroke="#fff7e6" stroke-opacity=".45" stroke-width="1.6" stroke-linecap="round"/></svg>'
+      };
+
+      /* ============================================================
+         Audio engine (Web Audio, no files)
+         ============================================================ */
+      const Sound = {
+        ctx: null,
+        init() {
+          if (!this.ctx) {
+            try {
+              const AC = window.AudioContext || window.webkitAudioContext;
+              if (!AC) return;
+              this.ctx = new AC();
+            } catch (_) { this.ctx = null; }
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+        },
+        canPlay() {
+          return state.soundOn && this.ctx && this.ctx.state !== 'closed';
+        },
+        tone(freq, startOffset, duration, type = 'sine', gain = 0.045) {
+          if (!this.canPlay()) return;
+          try {
+            const ctx = this.ctx;
+            const t0 = ctx.currentTime + startOffset;
+            const osc = ctx.createOscillator();
+            const g = ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, t0);
+            g.gain.setValueAtTime(0.0001, t0);
+            g.gain.exponentialRampToValueAtTime(gain, t0 + 0.018);
+            g.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
+            osc.connect(g).connect(ctx.destination);
+            osc.start(t0);
+            osc.stop(t0 + duration + 0.03);
+          } catch (_) {}
+        },
+        noise(duration, gain, f0, f1) {
+          if (!this.canPlay()) return;
+          try {
+            const ctx = this.ctx;
+            const t0 = ctx.currentTime;
+            const frames = Math.floor(ctx.sampleRate * duration);
+            const buffer = ctx.createBuffer(1, frames, ctx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < frames; i++) data[i] = Math.random() * 2 - 1;
+            const src = ctx.createBufferSource();
+            src.buffer = buffer;
+            const filter = ctx.createBiquadFilter();
+            filter.type = 'bandpass';
+            filter.Q.value = 1.2;
+            filter.frequency.setValueAtTime(f0, t0);
+            filter.frequency.exponentialRampToValueAtTime(f1, t0 + duration);
+            const g = ctx.createGain();
+            g.gain.setValueAtTime(0.0001, t0);
+            g.gain.exponentialRampToValueAtTime(gain, t0 + 0.06);
+            g.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
+            src.connect(filter).connect(g).connect(ctx.destination);
+            src.start(t0);
+            src.stop(t0 + duration + 0.03);
+          } catch (_) {}
+        },
+        tap() { this.tone(660, 0, 0.055, 'sine', 0.028); },
+        wrong() {
+          this.tone(185, 0, 0.14, 'triangle', 0.045);
+          this.tone(138, 0.11, 0.19, 'triangle', 0.04);
+        },
+        spark() {
+          [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => this.tone(f, i * 0.075, 0.22, 'sine', 0.04));
+        },
+        whoosh() {
+          this.noise(0.46, 0.05, 320, 2600);
+          [1318.5, 1568, 2093].forEach((f, i) => this.tone(f, 0.12 + i * 0.07, 0.3, 'sine', 0.022));
+        },
+        finale() {
+          [261.63, 329.63, 392, 523.25, 659.25, 783.99, 1046.5].forEach((f, i) => this.tone(f, i * 0.09, 0.55, 'sine', 0.036));
+          this.tone(1318.5, 0.62, 0.8, 'sine', 0.022);
+          this.tone(1568, 0.72, 0.9, 'sine', 0.018);
+        }
+      };
+
+      function applySoundButton() {
+        soundBtn.classList.toggle('muted', !state.soundOn);
+        soundBtn.setAttribute('aria-pressed', String(state.soundOn));
+        soundBtn.setAttribute('aria-label', state.soundOn ? 'Mute sound' : 'Unmute sound');
+        soundBtn.title = state.soundOn ? 'Mute sound' : 'Unmute sound';
+      }
+
+      soundBtn.addEventListener('click', () => {
+        state.soundOn = !state.soundOn;
+        applySoundButton();
+        if (state.soundOn) {
+          Sound.init();
+          Sound.tap();
+        }
+        announce(state.soundOn ? 'Sound on.' : 'Sound off.');
+      });
+
+      /* ============================================================
+         Background stars and fireworks
+         ============================================================ */
+      function buildBackground() {
+        const starCount = 64;
+        for (let i = 0; i < starCount; i++) {
+          const s = document.createElement('span');
+          s.className = 'star';
+          const size = Math.random() * 2.2 + 1;
+          s.style.width = size + 'px';
+          s.style.height = size + 'px';
+          s.style.left = (Math.random() * 100).toFixed(2) + '%';
+          s.style.top = (Math.random() * 100).toFixed(2) + '%';
+          s.style.setProperty('--dur', (2.4 + Math.random() * 3.6).toFixed(2) + 's');
+          s.style.setProperty('--delay', (-Math.random() * 4).toFixed(2) + 's');
+          bg.appendChild(s);
+        }
+        const fireworks = [
+          { left: '9%', top: '17%', rays: 14, len: 86, color: '#ffe4a3', opacity: .65, scale: 1 },
+          { left: '90%', top: '23%', rays: 12, len: 62, color: '#ffb3c7', opacity: .55, scale: .9 },
+          { left: '91%', top: '81%', rays: 14, len: 92, color: '#9fd8ff', opacity: .52, scale: 1.05 },
+          { left: '9%', top: '82%', rays: 12, len: 58, color: '#ffd27d', opacity: .48, scale: .85 }
+        ];
+        fireworks.forEach((fw) => {
+          const node = document.createElement('div');
+          node.className = 'firework';
+          node.style.left = fw.left;
+          node.style.top = fw.top;
+          node.style.opacity = fw.opacity;
+          node.style.transform = `scale(${fw.scale})`;
+          const core = document.createElement('span');
+          core.className = 'fw-core';
+          core.style.setProperty('--c', fw.color);
+          node.appendChild(core);
+          for (let i = 0; i < fw.rays; i++) {
+            const ray = document.createElement('span');
+            ray.className = 'ray';
+            ray.style.setProperty('--a', ((360 / fw.rays) * i).toFixed(1) + 'deg');
+            ray.style.setProperty('--len', (fw.len * (0.62 + Math.random() * 0.38)).toFixed(1) + 'px');
+            ray.style.setProperty('--c', fw.color);
+            ray.style.setProperty('--dur', (2.8 + Math.random() * 2.2).toFixed(2) + 's');
+            ray.style.setProperty('--delay', (-Math.random() * 3).toFixed(2) + 's');
+            node.appendChild(ray);
+          }
+          bg.appendChild(node);
+        });
+      }
+
+      /* ============================================================
+         Reusable scratch overlay
+         ============================================================ */
+      function createScratchOverlay({ canvas, wrap, pill, threshold = 0.45, topLine = 'SCRATCH TO BEGIN', subLine = 'a little magic is waiting', onReveal }) {
+        const ctx = canvas.getContext && canvas.getContext('2d', { willReadFrequently: true });
+        let revealed = false;
+        let scratching = false;
+        let lastPoint = null;
+        let moveCount = 0;
+        let resizeTimer = null;
+        let destroyed = false;
+
+        function size() {
+          const rect = canvas.getBoundingClientRect();
+          return { w: rect.width, h: rect.height };
+        }
+
+        function drawFoil() {
+          if (!ctx) return;
+          const { w, h } = size();
+          if (!w || !h) return;
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          canvas.width = Math.round(w * dpr);
+          canvas.height = Math.round(h * dpr);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.globalCompositeOperation = 'source-over';
+          ctx.clearRect(0, 0, w, h);
+
+          const base = ctx.createLinearGradient(0, 0, w, h);
+          base.addColorStop(0.00, '#eef2f9');
+          base.addColorStop(0.16, '#bcc5d5');
+          base.addColorStop(0.33, '#f8faff');
+          base.addColorStop(0.50, '#aab4c7');
+          base.addColorStop(0.67, '#e8edf6');
+          base.addColorStop(0.84, '#a4aec2');
+          base.addColorStop(1.00, '#dde4ef');
+          ctx.fillStyle = base;
+          ctx.fillRect(0, 0, w, h);
+
+          ctx.save();
+          ctx.globalAlpha = 0.16;
+          for (let x = -h; x < w + h; x += 48) {
+            ctx.fillStyle = (Math.floor(Math.abs(x) / 48) % 2 === 0) ? '#ffffff' : '#6e7c95';
+            ctx.beginPath();
+            ctx.moveTo(x, 0);
+            ctx.lineTo(x + 24, 0);
+            ctx.lineTo(x + 24 - h * 0.58, h);
+            ctx.lineTo(x - h * 0.58, h);
+            ctx.closePath();
+            ctx.fill();
+          }
+          ctx.restore();
+
+          for (let i = 0; i < 260; i++) {
+            const x = Math.random() * w;
+            const y = Math.random() * h;
+            ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,.24)' : 'rgba(36,52,84,.10)';
+            ctx.fillRect(x, y, 1.4, 1.4);
+          }
+
+          ctx.save();
+          ctx.translate(w / 2, h / 2);
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          const compact = h < 150;
+          const starSize = compact ? 18 : Math.min(24, Math.max(17, h * 0.11));
+          ctx.font = `${starSize}px Georgia, serif`;
+          ctx.fillStyle = 'rgba(52, 68, 100, .62)';
+          ctx.fillText('✦', 0, compact ? -34 : -Math.min(52, h * 0.2));
+
+          const titleSize = compact ? 19 : Math.min(22, Math.max(15, w * 0.04));
+          ctx.font = `700 ${titleSize}px "Segoe UI", Arial, sans-serif`;
+          ctx.fillStyle = 'rgba(38, 54, 88, .76)';
+          ctx.fillText(topLine, 0, compact ? -11 : 2);
+
+          ctx.font = `italic ${compact ? 13 : Math.min(15, Math.max(12, w * 0.028))}px Georgia, serif`;
+          ctx.fillStyle = 'rgba(38, 54, 88, .56)';
+          ctx.fillText(subLine, 0, compact ? 12 : Math.min(38, h * 0.17));
+          ctx.restore();
+
+          const gloss = ctx.createLinearGradient(0, 0, 0, h);
+          gloss.addColorStop(0, 'rgba(255,255,255,.34)');
+          gloss.addColorStop(.34, 'rgba(255,255,255,0)');
+          gloss.addColorStop(1, 'rgba(18,28,54,.20)');
+          ctx.fillStyle = gloss;
+          ctx.fillRect(0, 0, w, h);
+
+          ctx.strokeStyle = 'rgba(255,255,255,.5)';
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(7, 7, w - 14, h - 14);
+          ctx.globalCompositeOperation = 'source-over';
+        }
+
+        function scratchAt(x, y, radius) {
+          if (!ctx) return;
+          ctx.save();
+          ctx.globalCompositeOperation = 'destination-out';
+          ctx.fillStyle = '#000';
+          ctx.beginPath();
+          ctx.arc(x, y, radius, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        function pointerPosition(e) {
+          const rect = canvas.getBoundingClientRect();
+          return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+        }
+
+        function clearedRatio() {
+          if (!ctx || !canvas.width || !canvas.height) return 0;
+          try {
+            const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+            let clear = 0;
+            let total = 0;
+            for (let i = 3; i < data.length; i += 4 * 24) {
+              total++;
+              if (data[i] < 40) clear++;
+            }
+            return total ? clear / total : 0;
+          } catch (_) { return 0; }
+        }
+
+        function reveal(programmatic = false) {
+          if (revealed || destroyed) return;
+          revealed = true;
+          scratching = false;
+          lastPoint = null;
+          canvas.classList.add('is-revealed');
+          canvas.style.pointerEvents = 'none';
+          if (wrap) wrap.classList.add('hide-pill', 'is-revealed');
+          if (pill) pill.style.display = 'none';
+          if (onReveal) {
+            if (programmatic) onReveal();
+            else setTimeout(() => { if (!destroyed) onReveal(); }, 220);
+          }
+        }
+
+        function checkProgress() {
+          if (revealed) return;
+          if (clearedRatio() >= threshold) reveal(false);
+        }
+
+        function onDown(e) {
+          if (revealed || destroyed) return;
+          if (e.pointerType === 'mouse' && e.button !== 0) return;
+          scratching = true;
+          lastPoint = pointerPosition(e);
+          if (wrap) wrap.classList.add('hide-pill');
+          try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+          scratchAt(lastPoint.x, lastPoint.y, 24);
+          e.preventDefault();
+        }
+
+        function onMove(e) {
+          if (!scratching || revealed || destroyed) return;
+          const p = pointerPosition(e);
+          if (lastPoint) {
+            const dx = p.x - lastPoint.x;
+            const dy = p.y - lastPoint.y;
+            const dist = Math.hypot(dx, dy);
+            const steps = Math.max(1, Math.floor(dist / 7));
+            for (let i = 1; i <= steps; i++) {
+              scratchAt(lastPoint.x + (dx * i) / steps, lastPoint.y + (dy * i) / steps, 27);
+            }
+          }
+          lastPoint = p;
+          moveCount++;
+          if (moveCount % 8 === 0) checkProgress();
+          e.preventDefault();
+        }
+
+        function onUp(e) {
+          if (!scratching) return;
+          scratching = false;
+          lastPoint = null;
+          checkProgress();
+          if (e && e.pointerId != null) {
+            try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+          }
+        }
+
+        function onResize() {
+          clearTimeout(resizeTimer);
+          resizeTimer = setTimeout(() => {
+            if (destroyed || revealed) return;
+            drawFoil();
+          }, 150);
+        }
+
+        canvas.addEventListener('pointerdown', onDown);
+        canvas.addEventListener('pointermove', onMove);
+        canvas.addEventListener('pointerup', onUp);
+        canvas.addEventListener('pointercancel', onUp);
+        window.addEventListener('pointerup', onUp);
+        window.addEventListener('resize', onResize);
+
+        function init() {
+          if (!ctx) {
+            // Canvas unavailable: allow the keyboard fallback immediately.
+            if (wrap) wrap.classList.add('hide-pill');
+            return;
+          }
+          drawFoil();
+        }
+
+        return {
+          init,
+          reveal() { reveal(true); },
+          isRevealed() { return revealed; },
+          destroy() {
+            destroyed = true;
+            clearTimeout(resizeTimer);
+            canvas.removeEventListener('pointerdown', onDown);
+            canvas.removeEventListener('pointermove', onMove);
+            canvas.removeEventListener('pointerup', onUp);
+            canvas.removeEventListener('pointercancel', onUp);
+            window.removeEventListener('pointerup', onUp);
+            window.removeEventListener('resize', onResize);
+          }
+        };
+      }
+
+      /* ============================================================
+         Reusable numeric keypad
+         ============================================================ */
+      function createKeypad({ maxDigits = 3, submitLabel = 'Unlock', onSubmit, isActive, initialEnabled = true }) {
+        let value = '';
+        let enabled = initialEnabled;
+        let submitDisabled = true;
+        const slots = [];
+        const keys = [];
+        const wrap = el('div', { class: 'keypad-wrap' });
+        const display = el('div', { class: 'code-display', 'aria-live': 'polite' });
+        for (let i = 0; i < maxDigits; i++) {
+          const slot = el('span', { class: 'code-slot' });
+          slots.push(slot);
+          display.appendChild(slot);
+        }
+        const pad = el('div', { class: 'keypad' });
+        const layout = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '⌫', '0', '✓'];
+
+        function updateDisplay() {
+          for (let i = 0; i < slots.length; i++) {
+            slots[i].textContent = value[i] || '';
+          }
+          display.setAttribute('aria-label', `Entered code: ${value || 'empty'}`);
+          submitDisabled = value.length !== maxDigits || !enabled;
+          if (keys[11]) {
+            keys[11].disabled = submitDisabled;
+          }
+          pad.querySelectorAll('.digit-key').forEach((k) => { k.disabled = !enabled || value.length >= maxDigits; });
+          if (keys[9]) keys[9].disabled = !enabled || !value.length;
+        }
+
+        function press(key) {
+          if (!enabled) return;
+          if (key === 'back') {
+            if (!value.length) return;
+            value = value.slice(0, -1);
+            Sound.tap();
+            updateDisplay();
+            return;
+          }
+          if (key === 'submit') {
+            if (value.length !== maxDigits) {
+              shake();
+              return;
+            }
+            const v = value;
+            onSubmit(v);
+            return;
+          }
+          if (/^\d$/.test(key) && value.length < maxDigits) {
+            value += key;
+            Sound.tap();
+            updateDisplay();
+          }
+        }
+
+        const createKey = (key, label, cls, aria) => {
+          const btn = el('button', {
+            type: 'button',
+            class: `key ${cls || ''}`.trim(),
+            text: label,
+            'aria-label': aria || (key === 'back' ? 'Backspace' : key === 'submit' ? submitLabel : key === '✓' ? submitLabel : key),
+            'data-key': key
+          });
+          btn.addEventListener('click', () => press(key));
+          keys.push(btn);
+          pad.appendChild(btn);
+        };
+
+        layout.forEach((key) => {
+          if (key === '⌫') createKey('back', '⌫', 'ghost-key', 'Backspace');
+          else if (key === '✓') createKey('submit', '✓', 'submit-key', submitLabel);
+          else createKey(key, key, 'digit-key');
+        });
+
+        // data-key values for tests: back/submit→actual; digits are digits
+        wrap.append(display, pad);
+
+        function shake() {
+          display.classList.remove('shake');
+          void display.offsetWidth;
+          display.classList.add('shake');
+        }
+
+        function clear() {
+          value = '';
+          updateDisplay();
+        }
+
+        function setEnabled(next) {
+          enabled = !!next;
+          updateDisplay();
+        }
+
+        function keydownHandler(e) {
+          if (!enabled || !isActive || !isActive()) return;
+          if (e.key >= '0' && e.key <= '9') {
+            e.preventDefault();
+            press(e.key);
+          } else if (e.key === 'Backspace') {
+            e.preventDefault();
+            press('back');
+          } else if (e.key === 'Enter') {
+            e.preventDefault();
+            press('submit');
+          }
+        }
+        window.addEventListener('keydown', keydownHandler);
+
+        updateDisplay();
+
+        return {
+          node: wrap,
+          clear,
+          shake,
+          setEnabled,
+          focusFirst() { if (keys[0] && !keys[0].disabled) keys[0].focus({ preventScroll: true }); },
+          getValue() { return value; },
+          destroy() { window.removeEventListener('keydown', keydownHandler); }
+        };
+      }
+
+      /* ============================================================
+         FX: spark flight, zoom-through, enter, confetti, gather
+         ============================================================ */
+      async function playSparkFlight(from, to, accent) {
+        const spark = el('span', { class: 'spark-fly', text: '✦' });
+        spark.style.left = from.x + 'px';
+        spark.style.top = from.y + 'px';
+        spark.style.color = accent;
+        fxLayer.appendChild(spark);
+        if (prefersReducedMotion()) {
+          await animate(spark, [{ opacity: 0, transform: 'translate(-50%,-50%) scale(.6)' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1)' }], { duration: 100 });
+          spark.remove();
+          return;
+        }
+        const dx = to.x - from.x;
+        const dy = to.y - from.y;
+        await animate(spark, [
+          { transform: 'translate(-50%,-50%) scale(.4) rotate(0deg)', opacity: 0 },
+          { transform: `translate(calc(-50% + ${dx * 0.35}px), calc(-50% + ${dy * 0.35 - 55}px)) scale(1.35) rotate(100deg)`, opacity: 1, offset: .45 },
+          { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(.8) rotate(190deg)`, opacity: .92 }
+        ], { duration: 420, easing: 'cubic-bezier(.25,.7,.3,1)', fill: 'forwards' });
+        spark.remove();
+      }
+
+      async function playFxOverlay(label, accent) {
+        fxLayer.innerHTML = '';
+        const rm = prefersReducedMotion();
+        const scene = el('div', { class: 'fx-scene' });
+        scene.style.setProperty('--fx-accent', accent);
+        const flash = el('div', { class: 'fx-flash' });
+        scene.appendChild(flash);
+        fxLayer.appendChild(scene);
+
+        if (rm) {
+          flash.style.background = 'radial-gradient(circle, rgba(255,255,255,.85), transparent 65%)';
+          flash.style.width = '100vmax';
+          flash.style.height = '100vmax';
+          await animate(flash, [{ opacity: 0 }, { opacity: .75, offset: .35 }, { opacity: 0 }], { duration: 240, easing: 'ease-out' });
+          fxLayer.innerHTML = '';
+          return;
+        }
+
+        const ring1 = el('div', { class: 'fx-ring r1' });
+        const ring2 = el('div', { class: 'fx-ring r2' });
+        scene.append(ring1, ring2);
+
+        const streakAnims = [];
+        for (let i = 0; i < 18; i++) {
+          const angle = i * 20 + (i % 2 ? -6 : 6);
+          const dist = 190 + (i % 3) * 48;
+          const streak = el('div', { class: 'fx-streak' });
+          streak.style.setProperty('--len', (72 + (i % 4) * 22) + 'px');
+          scene.appendChild(streak);
+          streakAnims.push(animate(streak, [
+            { transform: `translate(-50%, -50%) rotate(${angle}deg) translateY(0px) scaleY(.25)`, opacity: 0 },
+            { transform: `translate(-50%, -50%) rotate(${angle}deg) translateY(-${dist * 0.5}px) scaleY(.95)`, opacity: 1, offset: .45 },
+            { transform: `translate(-50%, -50%) rotate(${angle}deg) translateY(-${dist}px) scaleY(.35)`, opacity: 0 }
+          ], { duration: 600, delay: (i % 4) * 14, easing: 'cubic-bezier(.2,.7,.2,1)' }));
+        }
+
+        const labelEl = el('div', { class: 'fx-label' }, [
+          el('span', { class: 'fx-label-star', text: '✦' }),
+          el('span', { text: label })
+        ]);
+        scene.appendChild(labelEl);
+
+        const anims = [
+          animate(flash, [
+            { opacity: 0, transform: 'translate(-50%,-50%) scale(.2)' },
+            { opacity: .95, transform: 'translate(-50%,-50%) scale(1.1)', offset: .45 },
+            { opacity: 0, transform: 'translate(-50%,-50%) scale(2.25)' }
+          ], { duration: 660, easing: 'cubic-bezier(.2,.7,.2,1)' }),
+          animate(ring1, [
+            { opacity: .82, transform: 'translate(-50%,-50%) scale(.15)' },
+            { opacity: 0, transform: 'translate(-50%,-50%) scale(2.15)' }
+          ], { duration: 700, easing: 'cubic-bezier(.2,.7,.2,1)' }),
+          animate(ring2, [
+            { opacity: .5, transform: 'translate(-50%,-50%) scale(.15)' },
+            { opacity: 0, transform: 'translate(-50%,-50%) scale(1.75)' }
+          ], { duration: 680, delay: 60, easing: 'cubic-bezier(.2,.7,.2,1)' }),
+          animate(labelEl, [
+            { opacity: 0, transform: 'translate(-50%,-50%) scale(.8)' },
+            { opacity: 1, transform: 'translate(-50%,-50%) scale(1)', offset: .35 },
+            { opacity: 0, transform: 'translate(-50%,-50%) scale(1.08)' }
+          ], { duration: 720, easing: 'ease-out' })
+        ];
+        await Promise.all([...anims, ...streakAnims]);
+        if (scene.parentNode === fxLayer) fxLayer.innerHTML = '';
+      }
+
+      async function transitionOut(card, { label, accent }) {
+        hideHintToast();
+        const rm = prefersReducedMotion();
+        const cardAnim = rm
+          ? animate(card, [{ opacity: 1 }, { opacity: 0 }], { duration: 150, fill: 'forwards' })
+          : animate(card, [
+              { transform: 'translateY(0) scale(1)', opacity: 1, filter: 'blur(0px)' },
+              { transform: 'translateY(-8px) scale(1.36)', opacity: 0, filter: 'blur(10px)' }
+            ], { duration: 520, easing: 'cubic-bezier(.45,0,.75,.2)', fill: 'forwards' });
+        const fxAnim = playFxOverlay(label, accent);
+        await Promise.all([cardAnim, fxAnim]);
+        if (card && card.parentNode) card.remove();
+      }
+
+      async function enterCard(card) {
+        if (!card) return;
+        const rm = prefersReducedMotion();
+        card.style.opacity = '0';
+        if (rm) {
+          await animate(card, [{ opacity: 0 }, { opacity: 1 }], { duration: 150, easing: 'ease-out', fill: 'forwards' });
+        } else {
+          await animate(card, [
+            { opacity: 0, transform: 'translateY(18px) scale(.82)', filter: 'blur(8px)' },
+            { opacity: 1, transform: 'translateY(0) scale(1)', filter: 'blur(0px)' }
+          ], { duration: 520, easing: 'cubic-bezier(.2,.9,.25,1.08)', fill: 'forwards' });
+        }
+        card.style.opacity = '';
+        card.style.transform = '';
+        card.style.filter = '';
+      }
+
+      function launchConfetti(count = 72) {
+        const rm = prefersReducedMotion();
+        const layer = el('div', { class: 'confetti-layer' });
+        fxLayer.appendChild(layer);
+        const colors = ['#f6d78a', '#e6b24c', '#ff8fa8', '#8fd3ff', '#fff7e6', '#c9a7ff', '#79d6c2'];
+        const total = rm ? 20 : count;
+        let maxEnd = 0;
+        for (let i = 0; i < total; i++) {
+          const piece = el('span', { class: 'confetti-piece' });
+          const size = 6 + Math.random() * 7;
+          piece.style.left = (Math.random() * 100) + 'vw';
+          piece.style.width = size + 'px';
+          piece.style.height = (size * (0.5 + Math.random() * 0.9)) + 'px';
+          piece.style.background = colors[i % colors.length];
+          if (i % 3 === 0) piece.style.borderRadius = '50%';
+          layer.appendChild(piece);
+          const delay = Math.random() * 900;
+          const dur = (rm ? 2200 : 3000) + Math.random() * 1800;
+          maxEnd = Math.max(maxEnd, delay + dur);
+          const drift = (Math.random() - 0.5) * 180;
+          const anim = animate(piece, [
+            { transform: 'translate3d(0, 0, 0) rotate(0deg)', opacity: 1 },
+            { transform: `translate3d(${drift}px, ${window.innerHeight + 90}px, 0) rotate(${rm ? 0 : (Math.random() - 0.5) * 900}deg)`, opacity: 0.85 }
+          ], { duration: dur, delay, easing: 'linear', fill: 'forwards' });
+          anim.then(() => piece.remove());
+        }
+        setTimeout(() => { if (layer.parentNode) layer.remove(); }, maxEnd + 600);
+      }
+
+      async function gatherSparks() {
+        const rm = prefersReducedMotion();
+        progressEls.forEach((s) => s.classList.add('gather'));
+        if (rm) { await wait(120); return; }
+        const cx = window.innerWidth / 2;
+        const cy = Math.max(140, window.innerHeight * 0.38);
+        const items = progressEls.map((star, i) => ({ rect: star.getBoundingClientRect(), accent: PUZZLES[i].accent }));
+        const anims = items.map(({ rect, accent }, i) => {
+          const sx = rect.left + rect.width / 2;
+          const sy = rect.top + rect.height / 2;
+          const copy = el('span', { class: 'spark-fly', text: '✦' });
+          copy.style.left = sx + 'px';
+          copy.style.top = sy + 'px';
+          copy.style.color = accent;
+          copy.style.fontSize = '22px';
+          fxLayer.appendChild(copy);
+          const dx = cx - sx;
+          const dy = cy - sy;
+          return animate(copy, [
+            { transform: 'translate(-50%,-50%) scale(.6)', opacity: 0 },
+            { transform: `translate(calc(-50% + ${dx * 0.5}px), calc(-50% + ${dy * 0.5 - 46}px)) scale(1.12) rotate(70deg)`, opacity: 1, offset: .55 },
+            { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(.3) rotate(160deg)`, opacity: 0 }
+          ], { duration: 640, delay: i * 26, easing: 'cubic-bezier(.3,.1,.2,1)', fill: 'forwards' }).then(() => copy.remove());
+        });
+        await Promise.all(anims);
+      }
+
+      /* ============================================================
+         HUD
+         ============================================================ */
+      function buildProgress() {
+        progressEl.innerHTML = '';
+        progressEls = [];
+        for (let i = 0; i < 10; i++) {
+          const star = el('span', { class: 'pstar', text: '✦', 'data-star': i, 'aria-hidden': 'true' });
+          star.style.setProperty('--c', PUZZLES[i].accent);
+          progressEl.appendChild(star);
+          progressEls.push(star);
+        }
+        updateProgressA11y();
+      }
+
+      function updateProgressA11y() {
+        progressEl.setAttribute('aria-valuenow', String(state.progress.filter(Boolean).length));
+        progressEl.setAttribute('aria-valuetext', `${state.progress.filter(Boolean).length} of 10 sparks found`);
+      }
+
+      function setProgress(index, lit) {
+        const star = progressEls[index];
+        if (!star) return;
+        star.classList.toggle('lit', !!lit);
+        updateProgressA11y();
+      }
+
+      function popStar(index) {
+        const star = progressEls[index];
+        if (!star) return;
+        star.classList.remove('pop');
+        void star.offsetWidth;
+        star.classList.add('pop');
+      }
+
+      function resetProgress() {
+        progressEls.forEach((star) => star.classList.remove('lit', 'pop', 'gather'));
+        updateProgressA11y();
+      }
+
+      function showHud(show) {
+        if (show) {
+          hud.hidden = false;
+        } else {
+          hud.hidden = true;
+        }
+      }
+
+      /* ============================================================
+         Puzzle definitions
+         ============================================================ */
+      const PUZZLES = [
+        {
+          id: 'first-light', title: 'First Light', difficulty: 1, accent: '#f6d78a', icon: ICONS.spark,
+          instruction: 'Scratch the frost away, then enter the three-digit code.',
+          hints: [
+            'Scratch away the whole silver layer — the three digits glow underneath.',
+            'The middle digit is 0. The first and last digits are the last two digits of 2027, in order.'
+          ],
+          mount: mountFirstLight
+        },
+        {
+          id: 'odd-ember', title: 'Odd Ember', difficulty: 1, accent: '#ff8f9e', icon: ICONS.ornament,
+          instruction: 'Three rounds: find the ornament that doesn’t match the rest.',
+          hints: [
+            'Look at the smallest details, not the overall shape.',
+            'Count the sparkles around the edge, check the petal tips, then inspect the very center.'
+          ],
+          mount: mountOddEmber
+        },
+        {
+          id: 'memory-lights', title: 'Memory Lights', difficulty: 2, accent: '#62d6c8', icon: ICONS.memory,
+          instruction: 'Watch the lights flash, then repeat the sequence. Three rounds.',
+          hints: [
+            'Say the shapes out loud as they flash.',
+            'Each round keeps the previous lights and adds one new light at the end.'
+          ],
+          mount: mountMemoryLights
+        },
+        {
+          id: 'unscramble', title: 'Unscramble', difficulty: 2, accent: '#b59cff', icon: ICONS.letters,
+          instruction: 'Tap the scrambled letters in order to build each New Year word.',
+          hints: [
+            'The first word has 8 letters and ends in WORK. The second has 9 and begins with COUNT.',
+            'First word: F _ _ _ W _ _ K. Second word: C _ _ _ T _ _ _ N.'
+          ],
+          mount: mountUnscramble
+        },
+        {
+          id: 'equation-ember', title: 'Equation Ember', difficulty: 2, accent: '#ffbf6b', icon: ICONS.equation,
+          instruction: 'Work out what each symbol is worth, then solve the final row.',
+          hints: [
+            'Each symbol is the same number everywhere. Solve the first three rows from top to bottom.',
+            'In the final row, multiply before you add.'
+          ],
+          mount: mountEquationEmber
+        },
+        {
+          id: 'pattern-portal', title: 'Pattern Portal', difficulty: 3, accent: '#84c5ff', icon: ICONS.portal,
+          instruction: 'Two rounds: choose the tile that completes each portal pattern.',
+          hints: [
+            'Read each row and column: one feature changes across, another changes down.',
+            'Across a row the needle turns 120°. Down a column the dots increase. In round 2, check the ring style too.'
+          ],
+          mount: mountPatternPortal
+        },
+        {
+          id: 'lights-out', title: 'Lights Out', difficulty: 3, accent: '#8be3b0', icon: ICONS.lights,
+          instruction: 'Each bulb flips itself and its neighbors. Light up all sixteen.',
+          helper: 'Reset counts as a miss. Skip unlocks after 3 resets or 75 seconds.',
+          skipAfterMs: 75000,
+          hints: [
+            'Each press flips a plus shape. Work from the top row downward: a dark bulb in the top row can only be fixed by the bulb directly below it.',
+            'Start at the top-left and clear the top row left to right by pressing in the row beneath it. Then repeat for the next row.'
+          ],
+          mount: mountLightsOut
+        },
+        {
+          id: 'shuffle', title: 'The Shuffle', difficulty: 3, accent: '#ff8fb3', icon: ICONS.shuffle,
+          instruction: 'Two rounds: keep your eyes on the star’s gift box while the boxes swap.',
+          hints: [
+            'Keep your eyes on the star’s box, not the gaps.',
+            'Round 1 does 5 swaps; round 2 does 8 faster swaps. Say the box’s slot number out loud after each swap.'
+          ],
+          mount: mountShuffle
+        },
+        {
+          id: 'cipher-lock', title: 'Cipher Lock', difficulty: 3, accent: '#9aa8ff', icon: ICONS.lock,
+          instruction: 'Use the five clues to deduce the three-digit code. Every digit is different.',
+          hints: [
+            '403 rules out 4, 0, and 3. Every digit is different.',
+            'Try 2 in the first slot: then 7 is out, and 725 forces 5 into the middle.'
+          ],
+          mount: mountCipherLock
+        },
+        {
+          id: 'midnight-rings', title: 'Midnight Rings', difficulty: 3, accent: '#ffe4a3', icon: ICONS.rings,
+          instruction: 'Turn the links to bring each target shape to the top. Inner turns all three; middle turns the outer two.',
+          helper: 'Reset counts as a miss. Skip unlocks after 3 resets or 75 seconds.',
+          skipAfterMs: 75000,
+          hints: [
+            'The rings are linked: inner turns all three; middle turns the outer two; outer turns only itself.',
+            'Fix the inner ring first, then the middle, then the outer.'
+          ],
+          mount: mountMidnightRings
+        }
+      ];
+
+      /* ============================================================
+         Puzzle 1 — First Light
+         ============================================================ */
+      function mountFirstLight(root, api) {
+        let revealed = false;
+        let scratch = null;
+        let keypad = null;
+        let alive = true;
+        const timers = new Set();
+        function later(fn, ms) {
+          const id = setTimeout(() => { timers.delete(id); if (alive) fn(); }, ms);
+          timers.add(id);
+          return id;
+        }
+
+        const scratchPanel = el('div', { class: 'scratch-panel p1-scratch' });
+        const digits = el('div', { class: 'p1-digits', 'aria-hidden': 'true' }, [
+          el('span', { text: '2' }), el('span', { text: '0' }), el('span', { text: '7' })
+        ]);
+        const canvas = el('canvas', { 'aria-label': 'Silver frost hiding three digits. Scratch to reveal them.' });
+        const pill = el('div', { class: 'scratch-pill', text: '✦ Drag to scratch ✦' });
+        scratchPanel.append(digits, canvas, pill);
+
+        const revealRow = el('div', { class: 'p1-reveal-row' });
+        const revealBtn = el('button', { type: 'button', class: 'btn ghost tiny', text: 'Reveal digits' });
+        revealRow.appendChild(revealBtn);
+
+        const keypadHolder = el('div');
+
+        root.append(scratchPanel, revealRow, keypadHolder);
+        api.setStatus('Scratch the frost to find the three digits.', 'neutral');
+
+        function enableKeypad() {
+          if (keypad) {
+            keypad.setEnabled(true);
+          }
+        }
+
+        function handleReveal() {
+          if (revealed) return;
+          revealed = true;
+          scratchPanel.classList.add('is-revealed');
+          revealBtn.disabled = true;
+          revealBtn.hidden = true;
+          api.setStatus('Digits revealed — enter the code.', 'neutral');
+          enableKeypad();
+          if (keypad && keypad.focusFirst) keypad.focusFirst();
+        }
+
+        scratch = createScratchOverlay({
+          canvas, wrap: scratchPanel, pill, threshold: 0.35,
+          topLine: 'SCRATCH THE FROST', subLine: 'three digits are hiding',
+          onReveal: handleReveal
+        });
+
+        keypad = createKeypad({
+          maxDigits: 3,
+          submitLabel: 'Unlock',
+          initialEnabled: false,
+          isActive: api.isActive,
+          onSubmit(v) {
+            if (!api.isActive()) return;
+            if (v === '207') {
+              keypad.setEnabled(false);
+              api.setStatus('The first spark wakes up!', 'good');
+              api.solve();
+            } else {
+              api.miss();
+              api.setStatus('Not quite — try again.', 'bad');
+              keypad.shake();
+              keypad.clear();
+            }
+          }
+        });
+        keypadHolder.appendChild(keypad.node);
+
+        revealBtn.addEventListener('click', () => {
+          if (!api.isActive() || revealed) return;
+          Sound.tap();
+          scratch.reveal();
+          revealBtn.disabled = true;
+          revealBtn.hidden = true;
+        });
+
+        const raf = requestAnimationFrame(() => {
+          if (!alive) return;
+          scratch.init();
+        });
+
+        return () => {
+          alive = false;
+          cancelAnimationFrame(raf);
+          timers.forEach((id) => clearTimeout(id));
+          timers.clear();
+          if (scratch) scratch.destroy();
+          if (keypad) keypad.destroy();
+        };
+      }
+
+      /* ============================================================
+         Puzzle 2 — Odd Ember
+         ============================================================ */
+      function ornamentSvg(round, isOdd) {
+        const parts = [];
+        parts.push('<circle cx="40" cy="40" r="27" fill="rgba(255,143,158,.08)" stroke="#ffb3c1" stroke-width="2"/>');
+        // 8 petals
+        for (let i = 0; i < 8; i++) {
+          const angle = i * 45;
+          const shortPetal = (round === 1 && isOdd && i === 0);
+          const endY = shortPetal ? 14 : 9;
+          const lineY = shortPetal ? 14 : 21;
+          parts.push(`<g transform="rotate(${angle} 40 40)"><line x1="40" y1="21" x2="40" y2="${lineY}" stroke="#f6d78a" stroke-width="3.2" stroke-linecap="round"/><circle cx="40" cy="${endY}" r="${shortPetal ? 2.2 : 2.6}" fill="#ffe4a3"/></g>`);
+        }
+        // 8 tiny sparkles between petals (odd in round 0 has 7)
+        for (let i = 0; i < 8; i++) {
+          if (round === 0 && isOdd && i === 0) continue;
+          const angle = 22.5 + i * 45;
+          parts.push(`<g transform="rotate(${angle} 40 40)"><circle cx="40" cy="7" r="1.8" fill="#ffe4a3" opacity=".9"/></g>`);
+        }
+        // Center jewel
+        if (round === 2 && isOdd) {
+          parts.push('<circle cx="40" cy="40" r="7" fill="none" stroke="#f6d78a" stroke-width="3"/>');
+        } else {
+          parts.push('<circle cx="40" cy="40" r="7" fill="#f6d78a" stroke="#fff1c2" stroke-width="1.5"/><circle cx="40" cy="40" r="2.4" fill="#fffaf0"/>');
+        }
+        return `<svg viewBox="0 0 80 80" aria-hidden="true">${parts.join('')}</svg>`;
+      }
+
+      function mountOddEmber(root, api) {
+        let round = 0;
+        let locked = false;
+        let alive = true;
+        let oddIndex = -1;
+        const timers = new Set();
+        function later(fn, ms) {
+          const id = setTimeout(() => { timers.delete(id); if (alive) fn(); }, ms);
+          timers.add(id);
+          return id;
+        }
+
+        const roundLabel = el('div', { class: 'p2-round', text: 'Round 1 of 3' });
+        const grid = el('div', { class: 'p2-grid', role: 'group', 'aria-label': 'Ornament grid' });
+        root.append(roundLabel, grid);
+
+        function buildRound() {
+          locked = false;
+          roundLabel.textContent = `Round ${round + 1} of 3`;
+          grid.innerHTML = '';
+          oddIndex = randInt(0, 8);
+          for (let i = 0; i < 9; i++) {
+            const isOdd = i === oddIndex;
+            const tile = el('button', {
+              type: 'button',
+              class: 'ornament-tile',
+              'aria-label': 'Ornament',
+              'data-index': i,
+              html: ornamentSvg(round, isOdd)
+            });
+            tile.addEventListener('click', () => onPick(tile, i));
+            grid.appendChild(tile);
+          }
+        }
+
+        function onPick(tile, index) {
+          if (locked || !api.isActive()) return;
+          if (index === oddIndex) {
+            locked = true;
+            tile.classList.add('correct');
+            grid.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+            if (round === 2) {
+              api.setStatus('Three embers found.', 'good');
+              later(() => api.solve(), 360);
+            } else {
+              api.setStatus('Found it — here comes the next round.', 'good');
+              later(() => {
+                round++;
+                buildRound();
+                api.setStatus('One ember found. Look even closer.', 'neutral');
+              }, 520);
+            }
+          } else {
+            api.miss();
+            api.setStatus('Not that one — look closer.', 'bad');
+            tile.classList.remove('shake');
+            void tile.offsetWidth;
+            tile.classList.add('shake');
+          }
+        }
+
+        buildRound();
+        api.setStatus('Round 1 of 3 — find the odd ornament.', 'neutral');
+
+        return () => {
+          alive = false;
+          timers.forEach((id) => clearTimeout(id));
+          timers.clear();
+        };
+      }
+
+      /* ============================================================
+         Puzzle 3 — Memory Lights
+         ============================================================ */
+      function makeSleeper() {
+        const entries = new Set();
+        let alive = true;
+        return {
+          sleep(ms) {
+            return new Promise((resolve) => {
+              if (!alive) { resolve(false); return; }
+              const entry = { id: null, resolve };
+              entry.id = setTimeout(() => { entries.delete(entry); resolve(true); }, ms);
+              entries.add(entry);
+            });
+          },
+          cancel() {
+            alive = false;
+            for (const entry of entries) {
+              clearTimeout(entry.id);
+              entry.resolve(false);
+            }
+            entries.clear();
+          }
+        };
+      }
+
+      function mountMemoryLights(root, api) {
+        const colors = ['#f6d78a', '#ff8f9e', '#62d6c8', '#b59cff', '#84c5ff'];
+        const names = ['Gold star', 'Coral diamond', 'Teal triangle', 'Violet hexagon', 'Sky square'];
+        const shapeNames = ['star4', 'diamond', 'triangleUp', 'hexagon', 'square'];
+        let round = 0;
+        let accepting = false;
+        let inputPos = 0;
+        let currentSeq = [];
+        let alive = true;
+        const sleeper = makeSleeper();
+
+        const seq = [];
+        while (seq.length < 5) {
+          const n = randInt(0, 4);
+          if (!seq.length || n !== seq[seq.length - 1]) seq.push(n);
+        }
+
+        const top = el('div', { class: 'p3-top' }, [
+          el('span', { class: 'round-label', id: 'p3Round', text: 'Round 1 of 3' }),
+          el('button', { type: 'button', class: 'btn ghost tiny', id: 'p3Replay', text: 'Replay', disabled: true })
+        ]);
+        const bulbsWrap = el('div', { class: 'p3-bulbs', role: 'group', 'aria-label': 'Memory lights' });
+        const bulbs = [];
+        colors.forEach((color, i) => {
+          const btn = el('button', {
+            type: 'button',
+            class: 'mem-bulb',
+            'data-bulb': i,
+            'aria-label': names[i],
+            html: shapeSvg(shapeNames[i], 28)
+          });
+          btn.style.setProperty('--bulb', color);
+          btn.addEventListener('click', () => onBulb(i));
+          bulbsWrap.appendChild(btn);
+          bulbs.push(btn);
+        });
+        root.append(top, bulbsWrap);
+
+        const roundLabel = top.querySelector('#p3Round');
+        const replayBtn = top.querySelector('#p3Replay');
+        replayBtn.addEventListener('click', () => {
+          if (!accepting || !alive || !api.isActive()) return;
+          Sound.tap();
+          playRound();
+        });
+
+        async function playRound(isFirst = false) {
+          if (!alive) return;
+          const seqNow = seq.slice(0, round + 3);
+          currentSeq = seqNow;
+          accepting = false;
+          inputPos = 0;
+          replayBtn.disabled = true;
+          bulbs.forEach((b) => { b.classList.remove('is-flashing'); });
+          api.setStatus('Watch closely…', 'neutral');
+          const ok1 = await sleeper.sleep(isFirst ? 1150 : 620);
+          if (!ok1 || !alive) return;
+          const on = round === 2 ? 430 : 550;
+          const off = round === 2 ? 180 : 220;
+          for (const idx of seqNow) {
+            const b = bulbs[idx];
+            if (!b) return;
+            b.classList.add('is-flashing');
+            Sound.tone(392 + idx * 88, 0, 0.13, 'sine', 0.026);
+            const okOn = await sleeper.sleep(on);
+            if (!okOn || !alive) return;
+            b.classList.remove('is-flashing');
+            const okOff = await sleeper.sleep(off);
+            if (!okOff || !alive) return;
+          }
+          if (!alive) return;
+          accepting = true;
+          replayBtn.disabled = false;
+          api.setStatus('Your turn — repeat the lights.', 'neutral');
+        }
+
+        function onBulb(i) {
+          if (!accepting || !alive || !api.isActive()) return;
+          const b = bulbs[i];
+          if (i !== currentSeq[inputPos]) {
+            accepting = false;
+            replayBtn.disabled = true;
+            api.miss();
+            api.setStatus('Not quite — watch it again.', 'bad');
+            b.classList.remove('shake');
+            void b.offsetWidth;
+            b.classList.add('shake');
+            bulbs.forEach((x) => x.classList.remove('is-flashing'));
+            sleeper.sleep(740).then((ok) => { if (ok && alive) playRound(); });
+            return;
+          }
+          // correct pick
+          inputPos++;
+          Sound.tap();
+          b.classList.add('is-flashing');
+          setTimeout(() => { if (alive) b.classList.remove('is-flashing'); }, 170);
+          if (inputPos === currentSeq.length) {
+            accepting = false;
+            replayBtn.disabled = true;
+            bulbs.forEach((x) => { x.disabled = true; });
+            if (round === 2) {
+              api.setStatus('Perfect — the lights remember you.', 'good');
+              sleeper.sleep(430).then((ok) => { if (ok && alive) api.solve(); });
+            } else {
+              api.setStatus('That’s it — next round coming up.', 'good');
+              sleeper.sleep(580).then((ok) => {
+                if (!ok || !alive) return;
+                round++;
+                roundLabel.textContent = `Round ${round + 1} of 3`;
+                bulbs.forEach((x) => { x.disabled = false; });
+                playRound();
+              });
+            }
+          }
+        }
+
+        bulbs.forEach((b) => { b.disabled = false; });
+        playRound(true);
+
+        return () => {
+          alive = false;
+          sleeper.cancel();
+        };
+      }
+
+      /* ============================================================
+         Puzzle 4 — Unscramble
+         ============================================================ */
+      function mountUnscramble(root, api) {
+        const rounds = [
+          { clue: 'It blooms in the night sky when the clock strikes twelve.', word: 'FIREWORK' },
+          { clue: 'The last ten seconds before midnight.', word: 'COUNTDOWN' }
+        ];
+        let round = 0;
+        let picked = [];
+        let tiles = [];
+        let locked = false;
+        let alive = true;
+        const timers = new Set();
+        function later(fn, ms) {
+          const id = setTimeout(() => { timers.delete(id); if (alive) fn(); }, ms);
+          timers.add(id);
+          return id;
+        }
+
+        const top = el('div', { class: 'p4-top' }, [
+          el('span', { class: 'round-label', id: 'p4Round', text: 'Word 1 of 2' }),
+          el('span', { class: 'p6-hint', text: 'Anagram' })
+        ]);
+        const clue = el('p', { class: 'p4-clue', id: 'p4Clue' });
+        const slots = el('div', { class: 'letter-slots', id: 'p4Slots', 'aria-live': 'polite' });
+        const bank = el('div', { class: 'letter-bank', id: 'p4Bank', role: 'group', 'aria-label': 'Scrambled letters' });
+        const actions = el('div', { class: 'p4-actions' });
+        const undoBtn = el('button', { type: 'button', class: 'btn ghost tiny', text: 'Undo', id: 'p4Undo' });
+        const clearBtn = el('button', { type: 'button', class: 'btn ghost tiny', text: 'Clear', id: 'p4Clear' });
+        const checkBtn = el('button', { type: 'button', class: 'btn gold tiny', text: 'Check word ✦', id: 'p4Check', disabled: true });
+        actions.append(undoBtn, clearBtn, checkBtn);
+        root.append(top, clue, slots, bank, actions);
+
+        const roundLabel = top.querySelector('#p4Round');
+        const slotEls = [];
+        const tileEls = [];
+
+        function buildRound() {
+          locked = false;
+          picked = [];
+          const r = rounds[round];
+          roundLabel.textContent = `Word ${round + 1} of 2`;
+          clue.textContent = `“${r.clue}”`;
+          slots.innerHTML = '';
+          bank.innerHTML = '';
+          slotEls.length = 0;
+          tileEls.length = 0;
+
+          for (let i = 0; i < r.word.length; i++) {
+            const s = el('span', { class: 'letter-slot', 'data-slot': i });
+            slotEls.push(s);
+            slots.appendChild(s);
+          }
+
+          const letters = r.word.split('');
+          let scrambled = shuffle(letters);
+          let guard = 0;
+          while (scrambled.join('') === r.word && guard++ < 20) scrambled = shuffle(letters);
+          // For duplicate letters make sure distinct tile IDs even when letters match
+          tiles = scrambled.map((ch, idx) => ({ id: `t${idx}`, ch }));
+          tiles.forEach((t) => {
+            const btn = el('button', { type: 'button', class: 'letter-tile', text: t.ch, 'data-tile': t.id, 'data-letter': t.ch, 'aria-label': `Letter ${t.ch}` });
+            btn.addEventListener('click', () => useTile(t.id));
+            bank.appendChild(btn);
+            tileEls.push(btn);
+          });
+          updateUI();
+          api.setStatus('Tap the letters in order to build the word.', 'neutral');
+        }
+
+        function tileById(id) { return tiles.find((t) => t.id === id); }
+        function buttonById(id) { return tileEls.find((b) => b.dataset.tile === id); }
+
+        function updateUI() {
+          slotEls.forEach((s, i) => {
+            const pick = picked[i];
+            s.textContent = pick ? pick.ch : '';
+            s.classList.toggle('filled', !!pick);
+          });
+          tileEls.forEach((btn) => {
+            const used = picked.some((p) => p.id === btn.dataset.tile);
+            btn.classList.toggle('used', used);
+            btn.disabled = used || locked;
+            btn.setAttribute('aria-disabled', String(used || locked));
+          });
+          const full = picked.length === rounds[round].word.length;
+          checkBtn.disabled = !full || locked;
+          undoBtn.disabled = !picked.length || locked;
+          clearBtn.disabled = !picked.length || locked;
+        }
+
+        function useTile(id) {
+          if (locked || !api.isActive()) return;
+          const t = tileById(id);
+          if (!t || picked.some((p) => p.id === id) || picked.length >= rounds[round].word.length) return;
+          picked.push(t);
+          Sound.tap();
+          updateUI();
+        }
+
+        function undo() {
+          if (locked || !api.isActive() || !picked.length) return;
+          picked.pop();
+          Sound.tap();
+          updateUI();
+        }
+
+        function clear() {
+          if (locked || !api.isActive() || !picked.length) return;
+          picked = [];
+          Sound.tap();
+          updateUI();
+        }
+
+        function check() {
+          if (locked || !api.isActive()) return;
+          const r = rounds[round];
+          if (picked.length !== r.word.length) return;
+          const attempt = picked.map((p) => p.ch).join('');
+          if (attempt === r.word) {
+            locked = true;
+            updateUI();
+            if (round === 1) {
+              api.setStatus('Unscrambled!', 'good');
+              later(() => api.solve(), 380);
+            } else {
+              api.setStatus('Unscrambled!', 'good');
+              later(() => {
+                round = 1;
+                buildRound();
+              }, 680);
+            }
+          } else {
+            api.miss();
+            api.setStatus('Not quite — try again.', 'bad');
+            slots.classList.remove('shake');
+            void slots.offsetWidth;
+            slots.classList.add('shake');
+            picked = [];
+            later(updateUI, 240);
+            // Still update button state immediately except slots
+            undoBtn.disabled = true;
+            clearBtn.disabled = true;
+            checkBtn.disabled = true;
+          }
+        }
+
+        undoBtn.addEventListener('click', undo);
+        clearBtn.addEventListener('click', clear);
+        checkBtn.addEventListener('click', check);
+
+        buildRound();
+
+        return () => {
+          alive = false;
+          timers.forEach((id) => clearTimeout(id));
+          timers.clear();
+        };
+      }
+
+      /* ============================================================
+         Puzzle 5 — Equation Ember
+         ============================================================ */
+      function mountEquationEmber(root, api) {
+        let keypad = null;
+        let alive = true;
+        const sym = (name) => `<span class="eq-sym" aria-hidden="true">${ICONS[name]}</span>`;
+        const rows = [
+          { html: `${sym('star')}<span class="eq-op">+</span>${sym('star')}<span class="eq-op">+</span>${sym('star')}<span class="eq-op">=</span><span class="eq-num">30</span>`, label: 'Star plus star plus star equals 30' },
+          { html: `${sym('star')}<span class="eq-op">+</span>${sym('glass')}<span class="eq-op">+</span>${sym('glass')}<span class="eq-op">=</span><span class="eq-num">26</span>`, label: 'Star plus glass plus glass equals 26' },
+          { html: `${sym('glass')}<span class="eq-op">−</span>${sym('spark')}<span class="eq-op">=</span><span class="eq-num">3</span>`, label: 'Glass minus spark equals 3' },
+          { html: `${sym('star')}<span class="eq-op">+</span>${sym('glass')}<span class="eq-op">×</span>${sym('spark')}<span class="eq-op">=</span><span class="eq-qmark">?</span>`, label: 'Star plus glass times spark equals what?' }
+        ];
+        const eqWrap = el('div', { class: 'equations' });
+        rows.forEach((row, i) => {
+          eqWrap.appendChild(el('div', { class: `eq-row${i === 3 ? ' eq-final' : ''}`, 'aria-label': row.label, html: row.html }));
+        });
+        const keypadHolder = el('div');
+        root.append(eqWrap, keypadHolder);
+
+        keypad = createKeypad({
+          maxDigits: 2,
+          submitLabel: 'Solve',
+          isActive: api.isActive,
+          onSubmit(v) {
+            if (!api.isActive()) return;
+            if (/^\d+$/.test(v) && parseInt(v, 10) === 50) {
+              keypad.setEnabled(false);
+              api.setStatus('The equation balances.', 'good');
+              api.solve();
+            } else {
+              api.miss();
+              api.setStatus('Not quite — check the order of operations.', 'bad');
+              keypad.shake();
+              keypad.clear();
+              const finalRow = eqWrap.querySelector('.eq-final');
+              if (finalRow) {
+                finalRow.classList.remove('shake');
+                void finalRow.offsetWidth;
+                finalRow.classList.add('shake');
+              }
+            }
+          }
+        });
+        keypadHolder.appendChild(keypad.node);
+        api.setStatus('Solve the symbols, then enter the final answer.', 'neutral');
+
+        return () => {
+          alive = false;
+          if (keypad) keypad.destroy();
+        };
+      }
+
+      /* ============================================================
+         Puzzle 6 — Pattern Portal
+         ============================================================ */
+      function portalGlyph({ angle, dots, ring }) {
+        const dashed = ring === 'dashed';
+        const parts = [];
+        parts.push(`<circle cx="44" cy="44" r="25" fill="rgba(132,197,255,.07)" stroke="#84c5ff" stroke-width="3"${dashed ? ' stroke-dasharray="5 5"' : ''}/>`);
+        parts.push(`<g transform="rotate(${angle} 44 44)"><line x1="44" y1="44" x2="44" y2="25" stroke="#f6d78a" stroke-width="4" stroke-linecap="round"/><path d="M44 15 L49.5 25 L38.5 25 Z" fill="#ffe4a3"/></g>`);
+        parts.push('<circle cx="44" cy="44" r="5" fill="#84c5ff"/><circle cx="44" cy="44" r="2" fill="#fff7e6"/>');
+        for (let i = 0; i < dots; i++) {
+          const x = 44 + (i - (dots - 1) / 2) * 11;
+          parts.push(`<circle cx="${x}" cy="77" r="3" fill="#ffe4a3"/>`);
+        }
+        return `<svg viewBox="0 0 88 88" aria-hidden="true">${parts.join('')}</svg>`;
+      }
+
+      function mountPatternPortal(root, api) {
+        const rounds = [
+          {
+            options: [
+              { angle: 240, dots: 3, ring: 'solid' },
+              { angle: 120, dots: 3, ring: 'solid' },
+              { angle: 240, dots: 2, ring: 'solid' },
+              { angle: 240, dots: 3, ring: 'dashed' }
+            ],
+            correct: { angle: 240, dots: 3, ring: 'solid' },
+            alt: false
+          },
+          {
+            options: [
+              { angle: 240, dots: 3, ring: 'solid' },
+              { angle: 240, dots: 3, ring: 'dashed' },
+              { angle: 120, dots: 3, ring: 'solid' },
+              { angle: 240, dots: 2, ring: 'dashed' }
+            ],
+            correct: { angle: 240, dots: 3, ring: 'solid' },
+            alt: true
+          }
+        ];
+        let round = 0;
+        let locked = false;
+        let alive = true;
+        const timers = new Set();
+        function later(fn, ms) {
+          const id = setTimeout(() => { timers.delete(id); if (alive) fn(); }, ms);
+          timers.add(id);
+          return id;
+        }
+
+        const roundLabel = el('span', { class: 'round-label', id: 'p6Round', text: 'Round 1 of 2' });
+        const top = el('div', { class: 'p6-top' }, [roundLabel, el('span', { class: 'p6-hint', text: 'Find the missing tile' })]);
+        const matrix = el('div', { class: 'p6-matrix', role: 'group', 'aria-label': 'Pattern matrix' });
+        const chooseLabel = el('p', { class: 'p6-choose', text: 'Choose the missing tile' });
+        const optionsWrap = el('div', { class: 'p6-options', role: 'group', 'aria-label': 'Answer choices' });
+        root.append(top, matrix, chooseLabel, optionsWrap);
+
+        const glyphLabel = (g) => `Needle at ${g.angle} degrees, ${g.dots} dot${g.dots === 1 ? '' : 's'}, ${g.ring} ring`;
+
+        function buildRound() {
+          locked = false;
+          const def = rounds[round];
+          roundLabel.textContent = `Round ${round + 1} of 2`;
+          matrix.innerHTML = '';
+          const alt = def.alt;
+          for (let r = 0; r < 3; r++) {
+            for (let c = 0; c < 3; c++) {
+              const cell = el('div', { class: 'p6-cell' });
+              if (r === 2 && c === 2) {
+                cell.classList.add('missing');
+                cell.textContent = '?';
+                cell.setAttribute('aria-label', 'Missing tile');
+              } else {
+                const g = { angle: c * 120, dots: r + 1, ring: alt && r === 1 ? 'dashed' : 'solid' };
+                cell.innerHTML = portalGlyph(g);
+                cell.setAttribute('aria-label', glyphLabel(g));
+              }
+              matrix.appendChild(cell);
+            }
+          }
+          optionsWrap.innerHTML = '';
+          const shuffled = shuffle(def.options);
+          shuffled.forEach((g) => {
+            const btn = el('button', { type: 'button', class: 'p6-option', 'aria-label': glyphLabel(g), html: portalGlyph(g) });
+            btn.addEventListener('click', () => pick(btn, g));
+            optionsWrap.appendChild(btn);
+          });
+        }
+
+        function pick(btn, g) {
+          if (locked || !api.isActive()) return;
+          const def = rounds[round];
+          const correct = g.angle === def.correct.angle && g.dots === def.correct.dots && g.ring === def.correct.ring;
+          if (correct) {
+            locked = true;
+            btn.classList.add('correct');
+            optionsWrap.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+            if (round === 1) {
+              api.setStatus('The portal opens.', 'good');
+              later(() => api.solve(), 420);
+            } else {
+              api.setStatus('The portal opens.', 'good');
+              later(() => {
+                round = 1;
+                buildRound();
+                api.setStatus('One down — this one hides two patterns.', 'neutral');
+              }, 620);
+            }
+          } else {
+            api.miss();
+            api.setStatus('Not quite — check both directions.', 'bad');
+            btn.classList.remove('shake');
+            void btn.offsetWidth;
+            btn.classList.add('shake');
+          }
+        }
+
+        buildRound();
+        api.setStatus('Find the tile that completes the pattern.', 'neutral');
+
+        return () => {
+          alive = false;
+          timers.forEach((id) => clearTimeout(id));
+          timers.clear();
+        };
+      }
+
+      /* ============================================================
+         Puzzle 7 — Lights Out
+         ============================================================ */
+      function mountLightsOut(root, api) {
+        const SIZE = 4;
+        let initial = [];
+        let grid = [];
+        let locked = false;
+        let alive = true;
+        let moves = 0;
+        const timers = new Set();
+        function later(fn, ms) {
+          const id = setTimeout(() => { timers.delete(id); if (alive) fn(); }, ms);
+          timers.add(id);
+          return id;
+        }
+
+        function pressOn(state, idx) {
+          const r = Math.floor(idx / SIZE);
+          const c = idx % SIZE;
+          const targets = [[r, c], [r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]];
+          for (const [rr, cc] of targets) {
+            if (rr >= 0 && rr < SIZE && cc >= 0 && cc < SIZE) {
+              state[rr * SIZE + cc] = !state[rr * SIZE + cc];
+            }
+          }
+        }
+
+        function generateInitial() {
+          for (let attempt = 0; attempt < 20; attempt++) {
+            const stateArr = Array(16).fill(true);
+            const indices = shuffle(Array.from({ length: 16 }, (_, i) => i)).slice(0, 6);
+            indices.forEach((idx) => pressOn(stateArr, idx));
+            if (stateArr.some((b) => !b)) return stateArr;
+          }
+          return Array(16).fill(true).map((_, i) => i !== 0 && i !== 5 && i !== 10);
+        }
+
+        const wrap = el('div', { class: 'p7' });
+        const top = el('div', { class: 'p7-top' });
+        const movesLabel = el('span', { class: 'moves-label', id: 'p7Moves', text: 'Moves: 0' });
+        const resetBtn = el('button', { type: 'button', class: 'btn ghost tiny', id: 'p7Reset', text: 'Reset board' });
+        top.append(movesLabel, resetBtn);
+        const gridEl = el('div', { class: 'p7-grid', role: 'group', 'aria-label': '4 by 4 light grid' });
+        wrap.append(top, gridEl);
+        root.appendChild(wrap);
+        const cells = [];
+
+        function render() {
+          for (let i = 0; i < 16; i++) {
+            const c = cells[i];
+            const on = grid[i];
+            c.setAttribute('aria-pressed', String(on));
+            c.setAttribute('aria-label', `Light row ${Math.floor(i / 4) + 1}, column ${(i % 4) + 1}: ${on ? 'on' : 'off'}`);
+            c.disabled = locked;
+          }
+          movesLabel.textContent = `Moves: ${moves}`;
+        }
+
+        function checkAllLit() {
+          return grid.every(Boolean);
+        }
+
+        function onCell(i) {
+          if (locked || !api.isActive()) return;
+          pressOn(grid, i);
+          moves++;
+          Sound.tap();
+          render();
+          if (checkAllLit()) {
+            locked = true;
+            render();
+            root.querySelector('.p7').classList.add('solved');
+            api.setStatus('All sixteen lights are shining!', 'good');
+            later(() => api.solve(), 480);
+          } else {
+            api.setStatus('', 'neutral');
+          }
+        }
+
+        for (let i = 0; i < 16; i++) {
+          const cell = el('button', { type: 'button', class: 'bulb-cell', 'data-cell': i, 'aria-pressed': 'false', 'aria-label': `Light ${i + 1}` }, [el('span', { class: 'bulb-glass', 'aria-hidden': 'true' })]);
+          cell.addEventListener('click', () => onCell(i));
+          cells.push(cell);
+          gridEl.appendChild(cell);
+        }
+
+        initial = generateInitial();
+        grid = initial.slice();
+        render();
+        api.setStatus('Flip the lights until all sixteen are glowing.', 'neutral');
+
+        resetBtn.addEventListener('click', () => {
+          if (locked || !api.isActive()) return;
+          grid = initial.slice();
+          moves = 0;
+          render();
+          api.miss();
+          api.setStatus('Board reset — take another look.', 'neutral');
+        });
+
+        return () => {
+          alive = false;
+          timers.forEach((id) => clearTimeout(id));
+          timers.clear();
+        };
+      }
+
+      /* ============================================================
+         Puzzle 8 — The Shuffle
+         ============================================================ */
+      function giftSvg() {
+        return `<svg viewBox="0 0 100 100" aria-hidden="true">
+          <ellipse cx="50" cy="92" rx="34" ry="6" fill="rgba(0,0,0,.28)"/>
+          <rect x="20" y="49" width="60" height="42" rx="8" fill="#c94672"/>
+          <rect x="20" y="49" width="60" height="42" rx="8" fill="none" stroke="#8e2b50" stroke-width="2"/>
+          <rect x="45" y="49" width="10" height="42" fill="#f6d78a"/>
+          <rect x="15" y="37" width="70" height="17" rx="7" fill="#e5688f" stroke="#8e2b50" stroke-width="2" class="gift-lid"/>
+          <rect x="45" y="37" width="10" height="17" fill="#ffe4a3" class="gift-lid"/>
+          <path d="M50 37 C42 22 28 22 31 31 C33 38 44 38 50 37 Z" fill="#f6d78a" stroke="#b8862f" stroke-width="1.5" class="gift-lid"/>
+          <path d="M50 37 C58 22 72 22 69 31 C67 38 56 38 50 37 Z" fill="#f6d78a" stroke="#b8862f" stroke-width="1.5" class="gift-lid"/>
+          <circle cx="50" cy="37" r="4.5" fill="#ffe4a3" stroke="#b8862f" stroke-width="1.5" class="gift-lid"/>
+          <g class="gift-star">
+            <path d="M50 53 L55 65 L68 66.5 L58.5 75 L61.5 88 L50 81 L38.5 88 L41.5 75 L32 66.5 L45 65 Z" fill="#ffe4a3" stroke="#fffaf0" stroke-width="1.8"/>
+          </g>
+        </svg>`;
+      }
+
+      function mountShuffle(root, api) {
+        let round = 0;
+        let alive = true;
+        let accepting = false;
+        let starBox = 0;
+        let boxPos = [0, 1, 2, 3];
+        const sleeper = makeSleeper();
+
+        const top = el('div', { class: 'p8-top' }, [
+          el('span', { class: 'round-label', id: 'p8Round', text: 'Round 1 of 2' }),
+          el('span', { class: 'p8-status', id: 'p8Status', text: 'Get ready…' })
+        ]);
+        const stageEl = el('div', { class: 'shuffle-stage' });
+        const track = el('div', { class: 'shuffle-track', id: 'p8Track', role: 'group', 'aria-label': 'Four gift boxes' });
+        const boxes = [];
+        for (let i = 0; i < 4; i++) {
+          const btn = el('button', { type: 'button', class: 'gift-box', 'data-box': i, 'aria-label': `Gift box ${i + 1}`, html: giftSvg() });
+          btn.style.setProperty('--slot', i);
+          btn.dataset.slot = String(i);
+          btn.addEventListener('click', () => pickBox(i));
+          boxes.push(btn);
+          track.appendChild(btn);
+        }
+        stageEl.appendChild(track);
+        root.append(top, stageEl);
+        const roundLabel = top.querySelector('#p8Round');
+        const p8Status = top.querySelector('#p8Status');
+
+        function setBoxSlots(instant = false) {
+          if (instant) track.classList.add('instant');
+          for (let b = 0; b < 4; b++) {
+            boxes[b].style.setProperty('--slot', boxPos[b]);
+            boxes[b].dataset.slot = String(boxPos[b]);
+          }
+          if (instant) {
+            void track.offsetWidth;
+            track.classList.remove('instant');
+          }
+        }
+
+        function resetBoxes() {
+          boxPos = [0, 1, 2, 3];
+          boxes.forEach((b) => {
+            b.classList.remove('peek', 'reveal-star', 'swapping', 'shake');
+            b.disabled = true;
+          });
+          setBoxSlots(true);
+        }
+
+        async function startRound() {
+          accepting = false;
+          roundLabel.textContent = `Round ${round + 1} of 2`;
+          resetBoxes();
+          p8Status.textContent = 'Get ready…';
+          api.setStatus(round === 0 ? 'Get ready — the star is about to peek.' : 'Round 2 — faster swaps, same goal.', 'neutral');
+          const initialDelay = round === 0 ? 1150 : 420;
+          let ok = await sleeper.sleep(initialDelay);
+          if (!ok || !alive) return;
+
+          starBox = randInt(0, 3);
+          const starBtn = boxes[starBox];
+          starBtn.classList.add('peek');
+          p8Status.textContent = 'Watch the star…';
+          ok = await sleeper.sleep(850);
+          if (!ok || !alive) return;
+          starBtn.classList.remove('peek');
+          p8Status.textContent = 'Keep your eyes on the boxes…';
+          ok = await sleeper.sleep(330);
+          if (!ok || !alive) return;
+
+          const totalSwaps = round === 0 ? 5 : 8;
+          const gap = round === 0 ? 420 : 300;
+          const moveMs = round === 0 ? 300 : 230;
+          track.style.setProperty('--move', moveMs + 'ms');
+          let lastPair = '';
+          for (let s = 0; s < totalSwaps; s++) {
+            if (!alive) return;
+            let a, b;
+            let guard = 0;
+            do {
+              a = randInt(0, 3);
+              b = randInt(0, 3);
+              guard++;
+            } while ((a === b || [a, b].sort().join('-') === lastPair) && guard < 60);
+            if (a === b) b = (a + 1) % 4;
+            lastPair = [a, b].sort().join('-');
+            const tmp = boxPos[a];
+            boxPos[a] = boxPos[b];
+            boxPos[b] = tmp;
+            boxes[a].dataset.slot = String(boxPos[a]);
+            boxes[b].dataset.slot = String(boxPos[b]);
+            boxes[a].style.setProperty('--slot', boxPos[a]);
+            boxes[b].style.setProperty('--slot', boxPos[b]);
+            boxes[a].classList.add('swapping');
+            boxes[b].classList.add('swapping');
+            Sound.tone(300 + (s % 3) * 70, 0, 0.05, 'sine', 0.018);
+            ok = await sleeper.sleep(moveMs + 15);
+            if (!ok || !alive) return;
+            boxes[a].classList.remove('swapping');
+            boxes[b].classList.remove('swapping');
+            ok = await sleeper.sleep(Math.max(0, gap - moveMs - 15));
+            if (!ok || !alive) return;
+          }
+          if (!alive) return;
+          boxes.forEach((b) => { b.disabled = false; });
+          accepting = true;
+          p8Status.textContent = 'Which box has the star?';
+          api.setStatus('Which box has the star? Tap it.', 'neutral');
+        }
+
+        async function pickBox(boxId) {
+          if (!accepting || !alive || !api.isActive()) return;
+          accepting = false;
+          boxes.forEach((b) => { b.disabled = true; });
+          const btn = boxes[boxId];
+          if (boxId === starBox) {
+            btn.classList.add('reveal-star');
+            p8Status.textContent = 'Found it!';
+            Sound.tap();
+            api.setStatus('Found it!', 'good');
+            const ok = await sleeper.sleep(860);
+            if (!ok || !alive) return;
+            btn.classList.remove('reveal-star');
+            if (round === 1) {
+              api.solve();
+            } else {
+              round = 1;
+              startRound();
+            }
+          } else {
+            api.miss();
+            p8Status.textContent = 'Not under that one.';
+            api.setStatus('Not under that one — watch the reveal.', 'bad');
+            btn.classList.remove('shake');
+            void btn.offsetWidth;
+            btn.classList.add('shake');
+            boxes[starBox].classList.add('reveal-star');
+            const ok = await sleeper.sleep(980);
+            if (!ok || !alive) return;
+            boxes[starBox].classList.remove('reveal-star');
+            btn.classList.remove('shake');
+            startRound();
+          }
+        }
+
+        startRound();
+
+        return () => {
+          alive = false;
+          sleeper.cancel();
+        };
+      }
+
+      /* ============================================================
+         Puzzle 9 — Cipher Lock
+         ============================================================ */
+      function mountCipherLock(root, api) {
+        let keypad = null;
+        let alive = true;
+        const clues = [
+          { digits: [2, 4, 7], right: 1, wrong: 0 },
+          { digits: [1, 8, 9], right: 0, wrong: 1 },
+          { digits: [4, 0, 3], none: true },
+          { digits: [7, 2, 5], right: 0, wrong: 2 },
+          { digits: [0, 3, 8], right: 1, wrong: 0 }
+        ];
+        const list = el('div', { class: 'clue-list', 'aria-label': 'Code clues' });
+        clues.forEach((clue) => {
+          const digits = el('div', { class: 'clue-digits', 'aria-hidden': 'true' });
+          clue.digits.forEach((d) => digits.appendChild(el('span', { class: 'clue-digit', text: String(d) })));
+          const pegs = el('div', { class: 'clue-pegs' });
+          let rowLabel = '';
+          if (clue.none) {
+            pegs.appendChild(el('span', { class: 'peg none', html: '<span class="peg-mark">✕</span><span>no match</span>' }));
+            rowLabel = `${clue.digits.join(' ')}: none of these digits are in the code`;
+          } else {
+            pegs.appendChild(el('span', { class: 'peg right', html: `<span class="peg-mark">●</span><span>${clue.right}</span>`, 'aria-label': `${clue.right} in the right place` }));
+            pegs.appendChild(el('span', { class: 'peg wrong', html: `<span class="peg-mark">○</span><span>${clue.wrong}</span>`, 'aria-label': `${clue.wrong} in the wrong place` }));
+            rowLabel = `${clue.digits.join(' ')}: ${clue.right} right place, ${clue.wrong} wrong place`;
+          }
+          const row = el('div', { class: 'clue-row', role: 'listitem', 'aria-label': rowLabel }, [digits, pegs]);
+          list.appendChild(row);
+        });
+        list.setAttribute('role', 'list');
+        const legend = el('p', { class: 'cipher-legend', html: '<b>●</b> right digit, right place &nbsp;·&nbsp; <b>○</b> right digit, wrong place &nbsp;·&nbsp; all three digits are different' });
+        const keypadHolder = el('div');
+        root.append(list, legend, keypadHolder);
+
+        keypad = createKeypad({
+          maxDigits: 3,
+          submitLabel: 'Unlock',
+          isActive: api.isActive,
+          onSubmit(v) {
+            if (!api.isActive()) return;
+            if (v === '258') {
+              keypad.setEnabled(false);
+              api.setStatus('The lock clicks open.', 'good');
+              api.solve();
+            } else {
+              api.miss();
+              api.setStatus('Not quite — check each clue again.', 'bad');
+              keypad.shake();
+              keypad.clear();
+            }
+          }
+        });
+        keypadHolder.appendChild(keypad.node);
+        api.setStatus('Deduce the code, then enter it on the lock.', 'neutral');
+
+        return () => {
+          alive = false;
+          if (keypad) keypad.destroy();
+        };
+      }
+
+      /* ============================================================
+         Puzzle 10 — Midnight Rings
+         ============================================================ */
+      function mountMidnightRings(root, api) {
+        const INITIAL = [4, 7, 3];
+        const ringDefs = [
+          { id: 0, label: 'Outer', r: 160, target: 'star4', color: '#f6d78a', order: ['star4', 'triangleUp', 'plus', 'circle', 'hexagon', 'square', 'triangleDown', 'ring', 'star5', 'diamond'] },
+          { id: 1, label: 'Middle', r: 111, target: 'crescent', color: '#ff9bb5', order: ['crescent', 'diamond', 'star5', 'hexagon', 'circle', 'triangleUp', 'square', 'ring', 'plus', 'triangleDown'] },
+          { id: 2, label: 'Inner', r: 63, target: 'diamond', color: '#7fe0d4', order: ['diamond', 'star4', 'crescent', 'plus', 'triangleDown', 'ring', 'star5', 'circle', 'hexagon', 'square'] }
+        ];
+        let pos = INITIAL.slice();
+        let selected = 2;
+        let locked = false;
+        let alive = true;
+        let solved = false;
+        const timers = new Set();
+        function later(fn, ms) {
+          const id = setTimeout(() => { timers.delete(id); if (alive) fn(); }, ms);
+          timers.add(id);
+          return id;
+        }
+
+        function ringGlyph(def, slot) {
+          const angle = -90 + slot * 36;
+          const name = def.order[slot];
+          const isTarget = slot === 0;
+          return `<g transform="rotate(${angle}) translate(0 -${def.r})" class="ring-glyph${isTarget ? ' target' : ''}" style="color:${isTarget ? def.color : '#fff4dc'}">${SHAPES[name] || SHAPES.star4}</g>`;
+        }
+
+        function ringSvg(def) {
+          let mark = '';
+          for (let i = 0; i < 10; i++) mark += ringGlyph(def, i);
+          return `<g transform="translate(200 200)"><g class="ring-group" data-ring="${def.id}" style="transform:rotate(${pos[def.id] * 36}deg)">${mark}</g></g>`;
+        }
+
+        let tracks = '';
+        ringDefs.forEach((d) => {
+          const cls = d.id === 0 ? '' : d.id === 1 ? ' middle' : ' inner';
+          tracks += `<circle class="ring-track${cls}" data-ring="${d.id}" cx="200" cy="200" r="${d.r}" stroke="${d.color}"/>`;
+        });
+        let groups = '';
+        ringDefs.forEach((d) => { groups += ringSvg(d); });
+
+        const ringsWrap = el('div', { class: 'rings-wrap' });
+        ringsWrap.innerHTML = `<svg class="rings-svg" id="p10Svg" viewBox="0 0 400 400" role="img" aria-label="Three linked symbol rings. Line up the target shapes at the top.">
+          ${tracks}
+          ${groups}
+          <circle cx="200" cy="200" r="27" fill="#07102a" stroke="#f6d78a" stroke-opacity=".45" stroke-width="2"/>
+          <circle cx="200" cy="200" r="5" fill="#ffe4a3"/>
+          <path class="ring-pointer" d="M200 3 L210 16 L190 16 Z"/>
+        </svg>`;
+
+        const legend = el('div', { class: 'ring-legend' }, [
+          el('span', { class: 'ring-legend-item', html: `<span style="color:#f6d78a;display:inline-flex">${shapeSvg('star4', 15)}</span> Outer` }),
+          el('span', { class: 'ring-legend-item', html: `<span style="color:#ff9bb5;display:inline-flex">${shapeSvg('crescent', 15)}</span> Middle` }),
+          el('span', { class: 'ring-legend-item', html: `<span style="color:#7fe0d4;display:inline-flex">${shapeSvg('diamond', 15)}</span> Inner` })
+        ]);
+
+        const selectWrap = el('div', { class: 'ring-select', role: 'group', 'aria-label': 'Select a ring' });
+        const pills = [];
+        ringDefs.forEach((d) => {
+          const btn = el('button', { type: 'button', class: 'ring-pill', 'data-ring': d.id, text: d.label, 'aria-pressed': 'false' });
+          btn.addEventListener('click', () => selectRing(d.id));
+          pills.push(btn);
+          selectWrap.appendChild(btn);
+        });
+
+        const turnLeft = el('button', { type: 'button', class: 'btn ghost ring-turn-btn', 'data-turn': -1, 'aria-label': 'Turn selected ring left', text: '↺ Turn left' });
+        const turnRight = el('button', { type: 'button', class: 'btn gold ring-turn-btn', 'data-turn': 1, 'aria-label': 'Turn selected ring right', text: '↻ Turn right' });
+        const turnWrap = el('div', { class: 'ring-turn' }, [turnLeft, turnRight]);
+        turnLeft.addEventListener('click', () => turn(-1));
+        turnRight.addEventListener('click', () => turn(1));
+
+        const controls = el('div', { class: 'ring-controls' }, [selectWrap, turnWrap]);
+        const resetBtn = el('button', { type: 'button', class: 'btn ghost tiny', id: 'p10Reset', text: 'Reset lock' });
+        const wrap = el('div', { class: 'p10' }, [ringsWrap, legend, controls, resetBtn]);
+        root.appendChild(wrap);
+
+        const svg = ringsWrap.querySelector('svg');
+        const trackEls = Array.from(svg.querySelectorAll('.ring-track'));
+        const groupEls = Array.from(svg.querySelectorAll('.ring-group'));
+
+        function render(animateRings = true) {
+          groupEls.forEach((g, i) => {
+            if (!animateRings) g.style.transition = 'none';
+            g.style.transform = `rotate(${pos[i] * 36}deg)`;
+            g.classList.toggle('is-aligned', pos[i] === 0);
+            if (!animateRings) { void g.getBoundingClientRect(); g.style.transition = ''; }
+          });
+          trackEls.forEach((t, i) => t.classList.toggle('is-selected', i === selected));
+          pills.forEach((p, i) => {
+            p.classList.toggle('is-selected', i === selected);
+            p.setAttribute('aria-pressed', String(i === selected));
+          });
+        }
+
+        function selectRing(id) {
+          if (locked || !api.isActive()) return;
+          selected = id;
+          Sound.tap();
+          render(false);
+        }
+
+        function turn(delta) {
+          if (locked || !api.isActive()) return;
+          // Inner (2) drags middle+outer; middle (1) drags outer; outer (0) only itself.
+          for (let j = 0; j <= selected; j++) {
+            pos[j] = mod(pos[j] + delta, 10);
+          }
+          Sound.tap();
+          render(true);
+          if (pos.every((p) => p === 0)) {
+            locked = true;
+            solved = true;
+            svg.classList.add('solved');
+            turnLeft.disabled = true;
+            turnRight.disabled = true;
+            resetBtn.disabled = true;
+            pills.forEach((p) => { p.disabled = true; });
+            api.setStatus('The midnight lock opens.', 'good');
+            later(() => api.solve(), 520);
+          } else {
+            api.setStatus('', 'neutral');
+          }
+        }
+
+        resetBtn.addEventListener('click', () => {
+          if (locked || !api.isActive()) return;
+          pos = INITIAL.slice();
+          render(false);
+          api.miss();
+          api.setStatus('Lock reset — take another look.', 'neutral');
+        });
+
+        render(false);
+        api.setStatus('Turn the rings to line up the target shapes at the top.', 'neutral');
+
+        return () => {
+          alive = false;
+          timers.forEach((id) => clearTimeout(id));
+          timers.clear();
+        };
+      }
+
+      /* ============================================================
+         Puzzle shell / game controller
+         ============================================================ */
+      function diffDots(level) {
+        const full = Math.max(0, Math.min(3, level));
+        return '●'.repeat(full) + '○'.repeat(3 - full);
+      }
+
+      function buildPuzzleCard(def, index) {
+        const card = el('section', { class: 'card puzzle-card', 'data-puzzle': def.id, 'aria-labelledby': 'puzzleTitle' });
+        card.style.setProperty('--accent', def.accent);
+        card.innerHTML = `
+          <header class="puzzle-head">
+            <div class="puzzle-icon" aria-hidden="true">${def.icon}</div>
+            <div class="puzzle-heading">
+              <p class="eyebrow">
+                <span>SPARK ${index + 1} OF 10</span>
+                <span class="diff" aria-label="Difficulty ${def.difficulty} of 3">${diffDots(def.difficulty)}</span>
+              </p>
+              <h2 class="puzzle-title" id="puzzleTitle" tabindex="-1">${def.title}</h2>
+              <p class="instruction">${def.instruction}</p>
+            </div>
+          </header>
+          <div class="puzzle-panel">
+            <div class="puzzle-body"></div>
+            <p class="status" id="puzzleStatus" role="status" aria-live="polite"></p>
+            ${def.helper ? `<p class="helper">${def.helper}</p>` : ''}
+          </div>
+          <footer class="card-foot">
+            <button type="button" class="btn ghost tiny hint-btn" data-hint>Hint <span>0/2</span></button>
+            <span class="foot-spacer"></span>
+            <button type="button" class="btn skip-btn" data-skip hidden>Skip puzzle →</button>
+          </footer>
+        `;
+        return card;
+      }
+
+      function makePuzzleApi(def, index, card) {
+        const statusEl = card.querySelector('#puzzleStatus');
+        const live = (text) => announce(text);
+        return {
+          def,
+          index,
+          accent: def.accent,
+          isActive() {
+            return state.stage === 'puzzle' && !state.transitioning && currentPuzzle && currentPuzzle.index === index;
+          },
+          setStatus(text, tone = 'neutral') {
+            if (!statusEl) return;
+            statusEl.textContent = text || '';
+            statusEl.dataset.tone = tone;
+          },
+          miss() {
+            if (!(state.stage === 'puzzle' && !state.transitioning)) return;
+            state.misses = Math.min(MAX_MISSES, state.misses + 1);
+            live(`Miss ${state.misses} of ${MAX_MISSES}.`);
+            if (state.misses >= MAX_MISSES) unlockSkip(true);
+            Sound.wrong();
+          },
+          solve() {
+            if (!(state.stage === 'puzzle' && !state.transitioning)) return;
+            completeCurrent();
+          },
+          announce: live
+        };
+      }
+
+      function updateHintButton() {
+        if (!currentPuzzle) return;
+        const btn = currentPuzzle.card.querySelector('[data-hint]');
+        if (!btn) return;
+        btn.innerHTML = `Hint <span>${state.hintsUsed}/2</span>`;
+        btn.disabled = state.hintsUsed >= 2;
+      }
+
+      function handleHint() {
+        if (state.stage !== 'puzzle' || state.transitioning || !currentPuzzle) return;
+        if (state.hintsUsed >= 2) return;
+        state.hintsUsed++;
+        updateHintButton();
+        const hint = currentPuzzle.def.hints[state.hintsUsed - 1];
+        showHintToast(hint, state.hintsUsed);
+        Sound.init();
+        Sound.tap();
+        announce(`Hint ${state.hintsUsed} of 2 shown.`);
+      }
+
+      function unlockSkip(silent = false) {
+        if (state.skipUnlocked) return;
+        state.skipUnlocked = true;
+        if (currentPuzzle) {
+          const skipBtn = currentPuzzle.card.querySelector('[data-skip]');
+          if (skipBtn) skipBtn.hidden = false;
+          if (!silent) apiSafeStatus('Still stuck? You can skip this puzzle now.', 'neutral');
+        }
+        announce('Skip is now available.');
+      }
+
+      function apiSafeStatus(text, tone) {
+        if (currentPuzzle && currentPuzzle.api) currentPuzzle.api.setStatus(text, tone);
+      }
+
+      function clearSkipTimer() {
+        if (skipTimer) {
+          clearTimeout(skipTimer);
+          skipTimer = null;
+        }
+      }
+
+      function handleSkip() {
+        if (state.stage !== 'puzzle' || state.transitioning) return;
+        if (!state.skipUnlocked) return;
+        Sound.init();
+        completeCurrent({ skipped: true });
+      }
+
+      async function mountPuzzle(index, { animateIn = true } = {}) {
+        stage.innerHTML = '';
+        hideHintToast();
+        clearSkipTimer();
+        state.current = index;
+        state.misses = 0;
+        state.hintsUsed = 0;
+        state.skipUnlocked = false;
+        const def = PUZZLES[index];
+        const card = buildPuzzleCard(def, index);
+        stage.appendChild(card);
+        card.style.pointerEvents = 'none';
+
+        const api = makePuzzleApi(def, index, card);
+        const body = card.querySelector('.puzzle-body');
+        let cleanup = () => {};
+        const puzzleObj = { def, index, card, root: body, api, cleanup: () => cleanup() };
+        currentPuzzle = puzzleObj;
+
+        updateHintButton();
+        card.querySelector('[data-hint]').addEventListener('click', handleHint);
+        card.querySelector('[data-skip]').addEventListener('click', handleSkip);
+
+        try {
+          const maybeCleanup = def.mount(body, api);
+          if (typeof maybeCleanup === 'function') cleanup = maybeCleanup;
+          else cleanup = () => {};
+          puzzleObj.cleanup = () => cleanup();
+        } catch (err) {
+          console.error('Puzzle mount failed', def.id, err);
+          cleanup = () => {};
+        }
+
+        if (animateIn) await enterCard(card);
+        card.style.pointerEvents = '';
+        if (def.skipAfterMs) {
+          skipTimer = setTimeout(() => {
+            if (state.stage === 'puzzle' && state.current === index && currentPuzzle && currentPuzzle.index === index) {
+              unlockSkip(false);
+            }
+          }, def.skipAfterMs);
+        }
+        const titleEl = card.querySelector('.puzzle-title');
+        if (titleEl) titleEl.focus({ preventScroll: true });
+      }
+
+      async function completeCurrent({ skipped = false } = {}) {
+        if (state.stage !== 'puzzle' || state.transitioning) return;
+        state.transitioning = true;
+        state.stage = 'transition';
+        clearSkipTimer();
+        hideHintToast();
+        const idx = state.current;
+        const p = currentPuzzle;
+        if (!p) { state.stage = 'puzzle'; state.transitioning = false; return; }
+        p.card.style.pointerEvents = 'none';
+        try { p.root.inert = true; } catch (_) {}
+        if (skipped) state.skipped[idx] = true;
+        Sound.init();
+        Sound.spark();
+        await wait(prefersReducedMotion() ? 50 : 230);
+
+        const bodyRect = p.root.getBoundingClientRect();
+        const from = { x: bodyRect.left + bodyRect.width / 2, y: bodyRect.top + Math.min(bodyRect.height * 0.45, 170) };
+        const starEl = progressEls[idx];
+        const starRect = starEl.getBoundingClientRect();
+        const to = { x: starRect.left + starRect.width / 2, y: starRect.top + starRect.height / 2 };
+        await playSparkFlight(from, to, p.def.accent);
+
+        state.progress[idx] = true;
+        setProgress(idx, true);
+        popStar(idx);
+        announce(`Spark ${idx + 1} of 10 found.`);
+
+        const isLast = idx === 9;
+        if (isLast) await gatherSparks();
+        Sound.whoosh();
+
+        await transitionOut(p.card, {
+          label: isLast ? 'TEN SPARKS FOUND' : `SPARK ${idx + 1} FOUND`,
+          accent: p.def.accent
+        });
+
+        try { p.cleanup(); } catch (_) {}
+        if (currentPuzzle === p) currentPuzzle = null;
+
+        if (isLast) {
+          await showFinale();
+          state.stage = 'finale';
+          state.transitioning = false;
+        } else {
+          const next = idx + 1;
+          await mountPuzzle(next, { animateIn: true });
+          state.stage = 'puzzle';
+          state.transitioning = false;
+        }
+      }
+
+      /* ============================================================
+         Intro
+         ============================================================ */
+      function mountIntro() {
+        stage.innerHTML = '';
+        resetProgress();
+        clearSkipTimer();
+        hideHintToast();
+        state.stage = 'intro';
+        state.current = 0;
+        state.misses = 0;
+        state.hintsUsed = 0;
+        state.skipUnlocked = false;
+        state.transitioning = false;
+
+        const card = el('section', { class: 'card intro-card', id: 'introCard', 'aria-labelledby': 'introTitle' });
+        card.innerHTML = `
+          <p class="eyebrow"><span>✦</span> A NEW YEAR MYSTERY <span>✦</span></p>
+          <h1 class="intro-title" id="introTitle" tabindex="-1">Ten <em>Sparks</em></h1>
+          <p class="intro-sub">10 puzzles. 1 midnight surprise.</p>
+          <div class="scratch-panel intro-scratch" id="introScratch">
+            <div class="scratch-hidden">
+              <span class="big-star" aria-hidden="true">✦</span>
+              <p class="hidden-kicker">A little midnight magic is waiting</p>
+              <p class="hidden-sub">10 puzzles · 1 surprise · made just for you</p>
+            </div>
+            <canvas id="introCanvas" aria-label="Silver scratch panel. Scratch to begin."></canvas>
+            <div class="scratch-pill" id="introPill">✦ Drag to scratch ✦</div>
+          </div>
+          <div class="intro-actions">
+            <button type="button" class="btn gold" id="openCardBtn">Open card ✦</button>
+          </div>
+          <p class="intro-foot">Scratch the silver or press Open card to begin.</p>
+        `;
+        stage.appendChild(card);
+        const canvas = card.querySelector('#introCanvas');
+        const scratchPanel = card.querySelector('#introScratch');
+        const pill = card.querySelector('#introPill');
+        const openBtn = card.querySelector('#openCardBtn');
+
+        let started = false;
+        function begin() {
+          if (started || state.stage !== 'intro') return;
+          started = true;
+          startGame();
+        }
+
+        introScratch = createScratchOverlay({
+          canvas, wrap: scratchPanel, pill, threshold: 0.45,
+          topLine: 'SCRATCH TO BEGIN', subLine: 'ten little sparks are hiding',
+          onReveal: begin
+        });
+
+        openBtn.addEventListener('click', () => {
+          if (started || state.stage !== 'intro') return;
+          started = true;
+          Sound.init();
+          if (introScratch) introScratch.reveal();
+          // Reveal is programmatic so start immediately after the fade begins.
+          startGame();
+        });
+
+        requestAnimationFrame(() => {
+          if (introScratch) introScratch.init();
+          enterCard(card);
+        });
+      }
+
+      async function startGame() {
+        if (state.stage !== 'intro' || state.transitioning) return;
+        state.stage = 'transition';
+        state.transitioning = true;
+        Sound.init();
+        const card = stage.querySelector('.intro-card');
+        if (introScratch) {
+          introScratch.destroy();
+          introScratch = null;
+        }
+        showHud(true);
+        announce('The card opens. Ten sparks await.');
+        await wait(prefersReducedMotion() ? 20 : 200);
+        Sound.whoosh();
+        if (card) {
+          await transitionOut(card, { label: 'TEN SPARKS', accent: PUZZLES[0].accent });
+        } else {
+          fxLayer.innerHTML = '';
+        }
+        await mountPuzzle(0, { animateIn: true });
+        state.stage = 'puzzle';
+        state.transitioning = false;
+      }
+
+      /* ============================================================
+         Finale
+         ============================================================ */
+      function buildFinaleOrbits() {
+        const stars = PUZZLES.map((p, i) => {
+          const angle = (Math.PI * 2 * i) / 10 - Math.PI / 2;
+          const x = 200 + Math.cos(angle) * 150;
+          const y = 110 + Math.sin(angle) * 68;
+          return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})" class="orbit-star" style="color:${p.accent}"><g transform="scale(.8)">${SHAPES.star4}</g></g>`;
+        }).join('');
+        return `<svg viewBox="0 0 400 220" aria-hidden="true">
+          <ellipse class="orbit-ring" cx="200" cy="110" rx="150" ry="68"/>
+          <g class="orbit-spin">${stars}</g>
+          <g transform="translate(200 110) scale(1.55)" style="color:#ffe4a3">
+            <g class="sparkle-pulse">${SHAPES.star4}</g>
+          </g>
+        </svg>`;
+      }
+
+      function buildFinale() {
+        const section = el('section', { class: 'finale', 'aria-labelledby': 'finaleTitle' });
+        const orbits = el('div', { class: 'finale-orbits', 'aria-hidden': 'true', html: buildFinaleOrbits() });
+        const eyebrow = el('p', { class: 'eyebrow', text: '✦ TEN SPARKS FOUND ✦' });
+
+        const title = el('h1', { class: 'finale-title', id: 'finaleTitle', tabindex: '-1' });
+        if (TO) {
+          title.append('Happy New Year, ', el('span', { class: 'finale-name', text: TO }), '!');
+        } else {
+          title.textContent = 'Happy New Year!';
+        }
+
+        const body = el('p', { class: 'finale-body', text: 'May this year bring you good news, good health, and way too many reasons to laugh.' });
+        section.append(orbits, eyebrow, title, body);
+
+        if (FROM) {
+          section.appendChild(el('p', { class: 'finale-from', text: `— ${FROM}` }));
+        } else {
+          section.appendChild(el('p', { class: 'finale-from', text: '' })).hidden = true;
+        }
+
+        const replay = el('button', { type: 'button', class: 'btn gold finale-replay', id: 'replayBtn', text: 'Play again ✦' });
+        replay.addEventListener('click', resetGame);
+        section.appendChild(replay);
+        section.appendChild(el('p', { class: 'finale-foot', text: 'Made with a little sparkle ✦' }));
+        return section;
+      }
+
+      async function showFinale() {
+        hideHintToast();
+        clearSkipTimer();
+        stage.innerHTML = '';
+        showHud(false);
+        const finale = buildFinale();
+        stage.appendChild(finale);
+        Sound.init();
+        Sound.finale();
+        launchConfetti(76);
+        await enterCard(finale);
+        const title = finale.querySelector('#finaleTitle');
+        if (title) title.focus({ preventScroll: true });
+        announce(`Happy New Year${TO ? ', ' + TO : ''}!`);
+      }
+
+      function resetGame() {
+        if (state.transitioning && state.stage !== 'finale') return;
+        if (currentPuzzle) {
+          try { currentPuzzle.cleanup(); } catch (_) {}
+          currentPuzzle = null;
+        }
+        if (introScratch) {
+          introScratch.destroy();
+          introScratch = null;
+        }
+        clearSkipTimer();
+        fxLayer.innerHTML = '';
+        hideHintToast();
+        showHud(false);
+        state.progress = Array(10).fill(false);
+        state.skipped = Array(10).fill(false);
+        state.current = 0;
+        state.misses = 0;
+        state.hintsUsed = 0;
+        state.skipUnlocked = false;
+        state.transitioning = false;
+        state.stage = 'intro';
+        mountIntro();
+        Sound.tap();
+      }
+
+      /* ============================================================
+         Boot
+         ============================================================ */
+      hintClose.addEventListener('click', closeHintToast);
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !hintToast.hidden) {
+          closeHintToast();
+        }
+      });
+
+      // Global first-gesture hooks for audio (also triggered inside puzzle handlers)
+      document.addEventListener('pointerdown', () => Sound.init(), { once: true });
+      document.addEventListener('keydown', () => Sound.init(), { once: true });
+
+      // Keep native focus-visible outlines consistent with each puzzle's accent.
+      buildBackground();
+      buildProgress();
+      applySoundButton();
+      mountIntro();
+    })();
+  </script>
+</body>
+</html>
